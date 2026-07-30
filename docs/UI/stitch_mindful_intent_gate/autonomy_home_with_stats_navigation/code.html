@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en" style=""><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Intentionality Launcher - Set Intention</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-primary-fixed": "#101f07",
+                    "surface-variant": "#f7ded0",
+                    "tertiary": "#6b495b",
+                    "on-secondary": "#ffffff",
+                    "on-surface": "#261911",
+                    "primary": "#47583a",
+                    "on-secondary-container": "#706145",
+                    "on-primary-fixed-variant": "#3b4c2f",
+                    "inverse-primary": "#b9cda7",
+                    "secondary": "#6b5c41",
+                    "surface-dim": "#eed5c8",
+                    "on-tertiary-fixed": "#2d1323",
+                    "on-error-container": "#93000a",
+                    "tertiary-container": "#856174",
+                    "surface": "#fff8f5",
+                    "surface-container": "#ffeadf",
+                    "surface-container-low": "#fff1ea",
+                    "on-primary-container": "#e0f4cd",
+                    "on-tertiary-fixed-variant": "#5d3d4f",
+                    "surface-bright": "#fff8f5",
+                    "error": "#ba1a1a",
+                    "secondary-container": "#f2ddba",
+                    "surface-container-high": "#fde3d6",
+                    "on-error": "#ffffff",
+                    "on-primary": "#ffffff",
+                    "tertiary-fixed-dim": "#e6bad0",
+                    "surface-container-lowest": "#ffffff",
+                    "on-background": "#261911",
+                    "primary-fixed-dim": "#b9cda7",
+                    "on-surface-variant": "#444840",
+                    "on-secondary-fixed": "#241a05",
+                    "inverse-surface": "#3c2d24",
+                    "error-container": "#ffdad6",
+                    "on-tertiary-container": "#ffe7f1",
+                    "outline-variant": "#c5c8bd",
+                    "primary-container": "#5f7151",
+                    "tertiary-fixed": "#ffd8ea",
+                    "outline": "#75786f",
+                    "surface-tint": "#526445",
+                    "primary-fixed": "#d5e9c2",
+                    "on-secondary-fixed-variant": "#52452b",
+                    "background": "#fff8f5",
+                    "secondary-fixed": "#f5e0bd",
+                    "surface-container-highest": "#f7ded0",
+                    "secondary-fixed-dim": "#d8c4a2",
+                    "on-tertiary": "#ffffff",
+                    "inverse-on-surface": "#ffede4"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "stack-sm": "12px",
+                    "stack-md": "24px",
+                    "gutter": "24px",
+                    "margin-mobile": "20px",
+                    "unit": "8px",
+                    "container-max": "640px",
+                    "stack-lg": "48px"
+            },
+            "fontFamily": {
+                    "body-md": ["Nunito Sans"],
+                    "label-md": ["Nunito Sans"],
+                    "headline-lg-mobile": ["Nunito Sans"],
+                    "headline-md": ["Nunito Sans"],
+                    "headline-lg": ["Nunito Sans"],
+                    "body-lg": ["Nunito Sans"]
+            },
+            "fontSize": {
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #eed5c8; /* Custom yellowish-brown from surface-dim palette */
+            color: #261911; /* Dark brown on-surface */
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .input-matte {
+            background-color: #d8c4a2; /* Matte tan secondary-fixed-dim */
+        }
+        .btn-primary {
+            background-color: #5f7151; /* Primary green */
+            color: #261911; /* Dark brown text */
+        }
+        .container-focus {
+            max-width: 640px;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-body-md text-on-surface selection:bg-primary-fixed selection:text-on-primary-fixed min-h-screen flex flex-col items-center">
+<!-- Top AppBar (From JSON Reference) -->
+<header class="w-full top-0 bg-background dark:bg-background flex items-center justify-between px-margin-mobile py-stack-sm max-w-container-max mx-auto">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed-dim" data-icon="spa">spa</span>
+<span class="font-headline-md text-headline-md text-primary dark:text-primary-fixed-dim tracking-tight">Autonomy</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-on-surface-variant dark:text-outline hover:bg-surface-container-low transition-colors p-2 rounded-full" data-icon="help_outline">help_outline</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow flex flex-col items-center justify-center px-margin-mobile w-full max-w-container-max py-stack-lg">
+<!-- Intention Prompt Section -->
+<section class="w-full flex flex-col items-center text-center animate-in fade-in duration-1000 slide-in-from-bottom-4">
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-stack-lg max-w-[480px]" style="transform: scale(0.9946);">
+                What is your intention?
+            </h1>
+<!-- Input Area -->
+<div class="w-full space-y-stack-md">
+<div class="relative w-full group">
+<input autofocus="" class="w-full p-6 rounded-lg bg-surface-container-low border border-outline-variant focus:ring-2 focus:ring-on-surface text-body-lg font-body-lg placeholder:text-on-surface-variant transition-all duration-300 outline-none" placeholder="I want to..." type="text"/>
+</div>
+<!-- Submit Button -->
+<div class="pt-2">
+<button class="btn-primary px-stack-lg py-stack-sm rounded-lg font-label-md text-label-md active:scale-95 transition-transform duration-200 w-full md:w-auto min-w-[160px] text-surface-container-low">
+                        Submit
+                    </button>
+</div>
+</div>
+<!-- Subtle Grounding Elements -->
+</section>
+</main>
+<!-- Bottom Navigation Shell (From JSON Reference) -->
+<div class="fixed bottom-24 w-full flex justify-center pointer-events-none"><div class="flex flex-col items-center gap-1"><span class="text-on-surface font-label-md text-label-md">Unlocks today: 12</span><span class="text-on-surface-variant text-[11px] opacity-80">Timer remains active across all applications</span></div></div><nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-gutter py-stack-sm bg-surface-container-low dark:bg-surface-container-lowest border-t border-outline-variant dark:border-outline-variant rounded-t-xl"><!-- Stats (Left) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline p-2 hover:text-primary transition-all active:scale-98" href="#">
+<span class="material-symbols-outlined">bar_chart</span>
+</a>
+<!-- Home (Center - Active) -->
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full p-2 active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">home_app_logo</span>
+</a>
+<!-- App Drawer (Right) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline p-2 hover:text-primary transition-all active:scale-98" href="#">
+<span class="material-symbols-outlined">apps</span>
+</a></nav>
+<script>
+        // Micro-interaction: Subtle button scale and input focus logic
+        const input = document.querySelector('input');
+        const submitBtn = document.querySelector('button.btn-primary');
+
+        submitBtn.addEventListener('click', () => {
+            if (input.value.trim() !== "") {
+                submitBtn.innerHTML = "Submitting...";
+                submitBtn.classList.add('opacity-50');
+                setTimeout(() => {
+                    alert('Intention set: ' + input.value);
+                    submitBtn.innerHTML = "Submit";
+                    submitBtn.classList.remove('opacity-50');
+                    input.value = "";
+                }, 800);
+            }
+        });
+
+        // Optional: Atmospheric breathing effect on the prompt
+        let scale = 1;
+        let growing = true;
+        const promptHeader = document.querySelector('h1');
+        
+        function animatePrompt() {
+            if (growing) {
+                scale += 0.0001;
+                if (scale >= 1.01) growing = false;
+            } else {
+                scale -= 0.0001;
+                if (scale <= 0.99) growing = true;
+            }
+            promptHeader.style.transform = `scale(${scale})`;
+            requestAnimationFrame(animatePrompt);
+        }
+        animatePrompt();
+    </script>
+<div class="fixed bottom-24 right-6 bg-primary-container text-surface-container-low px-4 py-2 rounded-full font-label-md shadow-lg z-50 flex items-center gap-2 animate-in fade-in duration-1000"><span class="material-symbols-outlined text-[18px]">timer</span><span class="font-label-md">10:00</span><span class="ml-1 px-1.5 py-0.5 bg-on-primary-container text-primary text-[10px] rounded uppercase tracking-wider font-bold">System</span></div>
+</body></html>

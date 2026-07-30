@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#47583a</color>
+    <color name="primary_container">#5f7151</color>
+    <color name="surface">#fff8f5</color>
+    <color name="surface_dim">#eed5c8</color>
+    <color name="on_surface">#261911</color>
+    <color name="surface_container_low">#fff1ea</color>
+    <color name="outline_variant">#c5c8bd</color>
+</resources>

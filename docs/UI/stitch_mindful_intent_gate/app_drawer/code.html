@@ -1,0 +1,250 @@
+<!DOCTYPE html><html class="light" lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Autonomy - App Drawer</title>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Google Fonts: Nunito Sans -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,200..1000;1,200..1000&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "outline": "#75786f",
+                    "secondary-fixed-dim": "#d8c4a2",
+                    "primary-fixed-dim": "#b9cda7",
+                    "secondary-fixed": "#f5e0bd",
+                    "outline-variant": "#c5c8bd",
+                    "on-background": "#261911",
+                    "tertiary": "#6b495b",
+                    "surface-container-high": "#fde3d6",
+                    "on-surface-variant": "#444840",
+                    "on-surface": "#261911",
+                    "on-tertiary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "surface-tint": "#526445",
+                    "on-tertiary-fixed": "#2d1323",
+                    "surface": "#fff8f5",
+                    "surface-container-highest": "#f7ded0",
+                    "primary-fixed": "#d5e9c2",
+                    "on-secondary-fixed": "#241a05",
+                    "inverse-on-surface": "#ffede4",
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-surface": "#3c2d24",
+                    "error": "#ba1a1a",
+                    "surface-variant": "#f7ded0",
+                    "on-secondary-container": "#706145",
+                    "tertiary-container": "#856174",
+                    "surface-bright": "#fff8f5",
+                    "on-primary-fixed-variant": "#3b4c2f",
+                    "on-primary-container": "#e0f4cd",
+                    "on-tertiary-container": "#ffe7f1",
+                    "background": "#fff8f5",
+                    "on-secondary": "#ffffff",
+                    "tertiary-fixed-dim": "#e6bad0",
+                    "surface-container": "#ffeadf",
+                    "on-primary-fixed": "#101f07",
+                    "on-secondary-fixed-variant": "#52452b",
+                    "surface-dim": "#eed5c8",
+                    "on-error-container": "#93000a",
+                    "inverse-primary": "#b9cda7",
+                    "secondary": "#6b5c41",
+                    "primary-container": "#5f7151",
+                    "primary": "#47583a",
+                    "error-container": "#ffdad6",
+                    "tertiary-fixed": "#ffd8ea",
+                    "surface-container-low": "#fff1ea",
+                    "on-tertiary-fixed-variant": "#5d3d4f",
+                    "on-primary": "#ffffff",
+                    "secondary-container": "#f2ddba"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "stack-sm": "12px",
+                    "stack-md": "24px",
+                    "stack-lg": "48px",
+                    "gutter": "24px",
+                    "unit": "8px",
+                    "container-max": "640px",
+                    "margin-mobile": "20px"
+            },
+            "fontFamily": {
+                    "headline-lg-mobile": ["Nunito Sans"],
+                    "body-md": ["Nunito Sans"],
+                    "body-lg": ["Nunito Sans"],
+                    "headline-md": ["Nunito Sans"],
+                    "headline-lg": ["Nunito Sans"],
+                    "label-md": ["Nunito Sans"]
+            },
+            "fontSize": {
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar for minimalism */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c5c8bd;
+            border-radius: 10px;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="text-on-surface font-body-md min-h-screen flex flex-col bg-surface-container-low">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-50 bg-background">
+<div class="flex items-center justify-between px-margin-mobile py-stack-sm max-w-container-max mx-auto h-16">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 0;">spa</span>
+<h1 class="font-headline-md text-headline-md text-primary tracking-tight">Autonomy</h1>
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-on-surface-variant hover:bg-surface-container-low p-2 rounded-full transition-colors">search</button>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-grow max-w-container-max mx-auto w-full px-margin-mobile pb-32">
+<!-- Search/Filter Shell -->
+<div class="mt-stack-sm mb-stack-md">
+<div class="rounded-lg p-stack-sm flex items-center gap-3 border border-outline-variant/30 bg-surface-bright">
+<span class="material-symbols-outlined text-outline">search</span>
+<input class="bg-transparent border-none focus:ring-0 w-full text-body-md placeholder:text-outline/60" placeholder="Filter apps..." type="text">
+</div>
+</div>
+<!-- App List Section -->
+<section class="flex flex-col">
+<!-- Messages -->
+<div class="flex items-center gap-4 py-4 hover:bg-surface-container-low transition-colors px-2 cursor-pointer group active:scale-98">
+<div class="w-12 h-12 flex items-center justify-center bg-primary-container/10 rounded-lg group-hover:bg-primary-container/20 transition-all">
+<span class="material-symbols-outlined text-primary-container text-[28px]" style="font-variation-settings: 'FILL' 1;">chat_bubble</span>
+</div>
+<div class="flex-grow flex flex-col">
+<span class="font-headline-md text-on-surface">Messages</span>
+</div>
+</div>
+<div class="h-[1px] bg-outline-variant/40 ml-16 px-2"></div>
+<!-- Phone -->
+<div class="flex items-center gap-4 py-4 hover:bg-surface-container-low transition-colors px-2 cursor-pointer group active:scale-98">
+<div class="w-12 h-12 flex items-center justify-center bg-primary-container/10 rounded-lg group-hover:bg-primary-container/20 transition-all">
+<span class="material-symbols-outlined text-primary-container text-[28px]" style="font-variation-settings: 'FILL' 1;">call</span>
+</div>
+<div class="flex-grow flex flex-col">
+<span class="font-headline-md text-on-surface">Phone</span>
+</div>
+</div>
+<div class="h-[1px] bg-outline-variant/40 ml-16 px-2"></div>
+<!-- Camera -->
+<div class="flex items-center gap-4 py-4 hover:bg-surface-container-low transition-colors px-2 cursor-pointer group active:scale-98">
+<div class="w-12 h-12 flex items-center justify-center bg-primary-container/10 rounded-lg group-hover:bg-primary-container/20 transition-all">
+<span class="material-symbols-outlined text-primary-container text-[28px]" style="font-variation-settings: 'FILL' 1;">photo_camera</span>
+</div>
+<div class="flex-grow flex flex-col">
+<span class="font-headline-md text-on-surface">Camera</span>
+</div>
+</div>
+<div class="h-[1px] bg-outline-variant/40 ml-16 px-2"></div>
+<!-- Maps -->
+<div class="flex items-center gap-4 py-4 hover:bg-surface-container-low transition-colors px-2 cursor-pointer group active:scale-98">
+<div class="w-12 h-12 flex items-center justify-center bg-primary-container/10 rounded-lg group-hover:bg-primary-container/20 transition-all">
+<span class="material-symbols-outlined text-primary-container text-[28px]" style="font-variation-settings: 'FILL' 1;">map</span>
+</div>
+<div class="flex-grow flex flex-col">
+<span class="font-headline-md text-on-surface">Maps</span>
+</div>
+</div>
+<div class="h-[1px] bg-outline-variant/40 ml-16 px-2"></div>
+<!-- Browser -->
+<div class="flex items-center gap-4 py-4 hover:bg-surface-container-low transition-colors px-2 cursor-pointer group active:scale-98">
+<div class="w-12 h-12 flex items-center justify-center bg-primary-container/10 rounded-lg group-hover:bg-primary-container/20 transition-all">
+<span class="material-symbols-outlined text-primary-container text-[28px]" style="font-variation-settings: 'FILL' 1;">language</span>
+</div>
+<div class="flex-grow flex flex-col">
+<span class="font-headline-md text-on-surface">Browser</span>
+</div>
+</div>
+<div class="h-[1px] bg-outline-variant/40 ml-16 px-2"></div>
+<!-- Notes -->
+<div class="flex items-center gap-4 py-4 hover:bg-surface-container-low transition-colors px-2 cursor-pointer group active:scale-98">
+<div class="w-12 h-12 flex items-center justify-center bg-primary-container/10 rounded-lg group-hover:bg-primary-container/20 transition-all">
+<span class="material-symbols-outlined text-primary-container text-[28px]" style="font-variation-settings: 'FILL' 1;">note_alt</span>
+</div>
+<div class="flex-grow flex flex-col">
+<span class="font-headline-md text-on-surface">Notes</span>
+</div>
+</div>
+<div class="h-[1px] bg-outline-variant/40 ml-16 px-2"></div>
+<!-- Photos -->
+<div class="flex items-center gap-4 py-4 hover:bg-surface-container-low transition-colors px-2 cursor-pointer group active:scale-98">
+<div class="w-12 h-12 flex items-center justify-center bg-primary-container/10 rounded-lg group-hover:bg-primary-container/20 transition-all">
+<span class="material-symbols-outlined text-primary-container text-[28px]" style="font-variation-settings: 'FILL' 1;">image</span>
+</div>
+<div class="flex-grow flex flex-col">
+<span class="font-headline-md text-on-surface">Photos</span>
+</div>
+</div>
+</section>
+<!-- Aesthetic Grounding Element -->
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 bg-surface-container-low border-t border-outline-variant py-stack-sm px-gutter flex justify-around items-center rounded-t-xl h-20 shadow-none">
+<!-- Stats -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-2 hover:text-primary transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined">bar_chart</span>
+<span class="font-label-md text-label-md mt-1">Stats</span>
+</a>
+<!-- Home -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-2 hover:text-primary transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-md text-label-md mt-1">Home</span>
+</a>
+<!-- Settings (App Drawer - Active) -->
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full p-2 h-14 w-14 transition-all duration-200 active:scale-98" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">grid_view</span>
+</a>
+</nav>
+<script>
+        // Simple micro-interaction for list items
+        document.querySelectorAll('section > div[cursor-pointer]').forEach(item => {
+            item.addEventListener('click', () => {
+                // Future: navigation logic
+                console.log('App selected');
+            });
+        });
+    </script>
+
+
+</body></html>
