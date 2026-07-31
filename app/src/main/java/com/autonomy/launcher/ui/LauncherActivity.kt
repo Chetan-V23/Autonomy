@@ -1,24 +1,48 @@
 package com.autonomy.launcher.ui
 
+import android.Manifest
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewpager2.widget.ViewPager2
 import com.autonomy.launcher.R
+import com.autonomy.launcher.timer.TimerService
 import com.autonomy.launcher.ui.adapter.LauncherPagerAdapter
+import kotlinx.coroutines.launch
 
 class LauncherActivity : AppCompatActivity() {
 
     private val TAG = "LauncherActivity"
+    private val REQUEST_CODE_POST_NOTIFICATIONS = 101
     private lateinit var viewPager: ViewPager2
+    private val viewModel: LauncherViewModel by viewModels()
+    private lateinit var emergencyUnlockDetector: EmergencyUnlockDetector
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_launcher)
+
+        emergencyUnlockDetector = EmergencyUnlockDetector {
+            viewModel.unlock()
+            Toast.makeText(this, "Emergency unlock activated", Toast.LENGTH_SHORT).show()
+            window.decorView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
 
         viewPager = findViewById(R.id.viewPager)
         viewPager.adapter = LauncherPagerAdapter(this)
@@ -36,6 +60,56 @@ class LauncherActivity : AppCompatActivity() {
         // Request default launcher if not already set
         if (!isMyselfDefaultLauncher()) {
             requestDefaultLauncher()
+        }
+
+        // Observe state flow for timer service and locking transitions
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { state ->
+                    handleStateChange(state)
+                }
+            }
+        }
+    }
+
+    private fun handleStateChange(state: LauncherState) {
+        Log.d(TAG, "handleStateChange: $state")
+        when (state) {
+            LauncherState.TIMED_UNLOCK -> {
+                // Request POST_NOTIFICATIONS permission if needed on Android 13+
+                checkAndRequestNotificationsPermission()
+
+                // Request SYSTEM_ALERT_WINDOW permission if not granted
+                if (!Settings.canDrawOverlays(this)) {
+                    Toast.makeText(this, "Please grant overlay permission for the timer", Toast.LENGTH_LONG).show()
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                }
+
+                // Start foreground service
+                val serviceIntent = Intent(this, TimerService::class.java)
+                ContextCompat.startForegroundService(this, serviceIntent)
+            }
+            LauncherState.LOCKED, LauncherState.UNLOCKED -> {
+                // Stop service on Lock or standard full Unlock
+                val serviceIntent = Intent(this, TimerService::class.java)
+                stopService(serviceIntent)
+            }
+        }
+    }
+
+    private fun checkAndRequestNotificationsPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    REQUEST_CODE_POST_NOTIFICATIONS
+                )
+            }
         }
     }
 
@@ -60,9 +134,19 @@ class LauncherActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         Log.d(TAG, "onNewIntent called with intent: $intent")
+        val timerExpired = intent?.getBooleanExtra(TimerService.EXTRA_TIMER_EXPIRED, false) ?: false
+        if (timerExpired) {
+            Log.d(TAG, "Timer expired! Resetting state to LOCKED.")
+        }
+        viewModel.lock()
         // Reset ViewPager to the IntentEntryFragment (index 1) without animation
         if (::viewPager.isInitialized) {
             viewPager.setCurrentItem(1, false)
         }
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        emergencyUnlockDetector.onTouchEvent(ev)
+        return super.dispatchTouchEvent(ev)
     }
 }

@@ -28,6 +28,9 @@ proguard/
 # Log Files
 *.log
 
+# Heap dumps
+*.hprof
+
 # Android Studio Navigation editor temp files
 .navigation/
 
@@ -59,12 +62,3 @@ google-services.json
 
 # Mac OS X
 .DS_Store
-
-# Explicitly do NOT ignore the following:
-!OpenSpec/
-!OpenSpec
-!openspec/
-!openspec
-!.agents/
-!.agents
-!AGENTS.md

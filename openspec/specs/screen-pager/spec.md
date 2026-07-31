@@ -2,9 +2,7 @@
 
 ## Purpose
 Horizontal swipe navigation between three launcher screens using ViewPager2 and fragments.
-
 ## Requirements
-
 ### Requirement: Three-screen horizontal pager
 The launcher SHALL provide three screens navigable via horizontal swipe using ViewPager2.
 
@@ -38,18 +36,3 @@ The ViewPager2 SHALL start on the Intent Entry screen (index 1) on every fresh l
 - **AND** the user presses the home button
 - **THEN** the ViewPager2 SHALL navigate back to the Intent Entry screen (index 1)
 
-### Requirement: Placeholder Stats screen
-The Stats screen SHALL display a placeholder indicating future content.
-
-#### Scenario: Stats placeholder content
-- **WHEN** the user navigates to the Stats screen
-- **THEN** the screen SHALL display a "Statistics" title
-- **AND** the screen SHALL use the Stitch design colors (surface-dim background, on-surface text)
-
-### Requirement: Placeholder App Drawer screen
-The App Drawer screen SHALL display a placeholder indicating future content.
-
-#### Scenario: App Drawer placeholder content
-- **WHEN** the user navigates to the App Drawer screen
-- **THEN** the screen SHALL display an "Apps" title
-- **AND** the screen SHALL use the Stitch design colors (surface-dim background, on-surface text)
