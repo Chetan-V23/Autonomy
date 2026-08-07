@@ -5,22 +5,52 @@ Discover installed apps, display them alphabetically in a searchable list, and l
 
 ## Requirements
 
-### Requirement: App discovery
-The app drawer SHALL discover all launchable applications installed on the device using PackageManager.
+### Requirement: App discovery across all user profiles
+The app drawer SHALL display apps from all user profiles, including the work profile.
 
-#### Scenario: All launchable apps are listed
-- **WHEN** the user navigates to the App Drawer screen
-- **THEN** the drawer SHALL display all applications that have a `MAIN/LAUNCHER` intent filter
-- **AND** the Autonomy launcher itself SHALL NOT appear in the list
+#### Scenario: Personal and work apps listed together
+- **WHEN** the user navigates to the App Drawer
+- **THEN** apps from the personal profile AND the work profile (if present) SHALL be displayed in a single sorted list
+
+#### Scenario: Work profile apps are badged
+- **WHEN** an app belongs to the work profile
+- **THEN** its icon SHALL display the standard work badge overlay (briefcase icon)
+
+#### Scenario: Self-exclusion
+- **WHEN** the app list is loaded
+- **THEN** the Autonomy launcher's own entry SHALL be excluded from the list
+
+#### Scenario: Duplicate apps across profiles
+- **WHEN** the same app is installed in both personal and work profiles
+- **THEN** both instances SHALL appear in the list (distinguished by the work badge)
 
 #### Scenario: Apps display with icon and name
 - **WHEN** the app list is displayed
-- **THEN** each app entry SHALL show the app's icon (loaded from PackageManager) on the left
+- **THEN** each app entry SHALL show the app's icon on the left
 - **AND** each app entry SHALL show the app's display label on the right
 
 #### Scenario: Apps are sorted alphabetically
 - **WHEN** the app list is displayed
 - **THEN** apps SHALL be sorted alphabetically by display label (case-insensitive)
+
+### Requirement: Dynamic app list updates
+The app drawer SHALL automatically update when apps are installed, uninstalled, enabled, or disabled.
+
+#### Scenario: New app installed
+- **WHEN** a new app is installed (on any profile)
+- **THEN** the app drawer SHALL refresh and include the new app without requiring a launcher restart
+
+#### Scenario: App uninstalled
+- **WHEN** an app is uninstalled (on any profile)
+- **THEN** the app drawer SHALL refresh and remove the uninstalled app
+
+#### Scenario: App enabled/disabled
+- **WHEN** an app is enabled or disabled
+- **THEN** the app drawer SHALL refresh accordingly
+
+#### Scenario: Bulk updates debounced
+- **WHEN** multiple package changes occur in rapid succession (e.g., Play Store updates)
+- **THEN** the app list refresh SHALL be debounced to avoid redundant reloads
 
 ### Requirement: App launching
 The app drawer SHALL launch applications when the user taps on them, but only when the launcher is in an unlocked state.
@@ -28,15 +58,21 @@ The app drawer SHALL launch applications when the user taps on them, but only wh
 #### Scenario: Tap launches app when unlocked
 - **WHEN** the launcher state is `UNLOCKED` or `TIMED_UNLOCK`
 - **AND** the user taps on an app entry in the drawer
-- **THEN** the app SHALL be launched using its launch intent from PackageManager
+- **THEN** the app SHALL be launched via `LauncherApps.startMainActivity()` with the correct user handle
+
+#### Scenario: Tap launches work profile app
+- **WHEN** the launcher state is `UNLOCKED` or `TIMED_UNLOCK`
+- **AND** the user taps a work profile app
+- **THEN** the app SHALL be launched via `LauncherApps.startMainActivity()` with the work profile user handle
+- **AND** the app SHALL open correctly in the work profile context
 
 #### Scenario: Tap does nothing when locked
 - **WHEN** the launcher state is `LOCKED`
 - **AND** the user taps on an app entry in the drawer
 - **THEN** nothing SHALL happen (tap is ignored)
 
-#### Scenario: Launch intent unavailable
-- **WHEN** the user taps on an app whose launch intent is no longer available (e.g., recently uninstalled)
+#### Scenario: Launch failure
+- **WHEN** the app cannot be launched (e.g., profile disabled, app uninstalled mid-navigation)
 - **THEN** the drawer SHALL display a brief error message (Toast)
 - **AND** the drawer SHALL NOT crash
 
@@ -54,6 +90,16 @@ The app drawer SHALL provide a search bar that filters the app list in real-time
 #### Scenario: Clearing search restores full list
 - **WHEN** the user clears the search bar text
 - **THEN** the full alphabetical app list SHALL be restored
+
+#### Scenario: Search cleared on launch
+- **WHEN** the user taps on an app in the drawer to launch it
+- **THEN** the search filter text SHALL be cleared before the app is launched
+- **AND** the app list SHALL be reset to show all apps
+
+#### Scenario: Search cleared on return
+- **WHEN** the user returns to the launcher from any app
+- **THEN** the search filter text SHALL be cleared
+- **AND** the app list SHALL show all installed apps
 
 #### Scenario: No results
 - **WHEN** the user's search text does not match any app name

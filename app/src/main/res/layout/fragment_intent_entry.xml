@@ -36,12 +36,12 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@android:drawable/ic_menu_help"
+        android:src="@drawable/ic_settings"
         app:tint="@color/on_surface"
         app:layout_constraintBottom_toBottomOf="@id/ivIcon"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/ivIcon"
-        android:contentDescription="Help" />
+        android:contentDescription="Settings" />
 
     <!-- Center Content -->
     <LinearLayout

@@ -15,6 +15,19 @@ The application SHALL declare an Activity with the `android.intent.category.HOME
 - **AND** the user presses the home button
 - **THEN** the LauncherActivity SHALL be displayed
 
+### Requirement: Default launcher dialog
+The application SHALL properly show the system dialog to set itself as the default home launcher.
+
+#### Scenario: First launch shows dialog
+- **WHEN** the application launches for the first time
+- **AND** it is not the default launcher
+- **THEN** the system role selection dialog SHALL be displayed to the user
+
+#### Scenario: Dialog uses Activity Result API
+- **WHEN** the default launcher dialog is triggered
+- **THEN** it SHALL use `registerForActivityResult` with `ActivityResultContracts.StartActivityForResult`
+- **AND** the system dialog SHALL appear correctly
+
 ### Requirement: Launcher lifecycle handling
 The LauncherActivity SHALL handle standard Android launcher lifecycle events without crashing or losing state.
 

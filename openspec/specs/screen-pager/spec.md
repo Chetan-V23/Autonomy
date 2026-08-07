@@ -36,3 +36,16 @@ The ViewPager2 SHALL start on the Intent Entry screen (index 1) on every fresh l
 - **AND** the user presses the home button
 - **THEN** the ViewPager2 SHALL navigate back to the Intent Entry screen (index 1)
 
+### Requirement: Status bar inset handling
+All three fragment layouts SHALL respect the system status bar height and not place content underneath it.
+
+#### Scenario: Content below status bar
+- **WHEN** any of the three launcher screens is displayed (Stats, Intent Entry, App Drawer)
+- **THEN** the top content (headers, icons) SHALL appear below the system status bar
+- **AND** the content SHALL NOT be obscured by the notification bar
+
+#### Scenario: Dynamic inset calculation
+- **WHEN** the status bar height varies by device or orientation
+- **THEN** the padding SHALL adjust dynamically based on the actual system window insets
+
+

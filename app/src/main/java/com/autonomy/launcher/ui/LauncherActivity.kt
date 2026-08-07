@@ -13,6 +13,8 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -33,6 +35,15 @@ class LauncherActivity : AppCompatActivity() {
     private lateinit var viewPager: ViewPager2
     private val viewModel: LauncherViewModel by viewModels()
     private lateinit var emergencyUnlockDetector: EmergencyUnlockDetector
+
+    private val roleLauncher: ActivityResultLauncher<Intent> =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ ->
+            if (isMyselfDefaultLauncher()) {
+                Log.d(TAG, "Successfully set as default launcher")
+            } else {
+                Log.d(TAG, "User cancelled or failed to set default launcher")
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,7 +137,7 @@ class LauncherActivity : AppCompatActivity() {
         if (roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
             if (!roleManager.isRoleHeld(RoleManager.ROLE_HOME)) {
                 val intent = roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME)
-                startActivity(intent)
+                roleLauncher.launch(intent)
             }
         }
     }

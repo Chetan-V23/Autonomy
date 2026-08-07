@@ -45,8 +45,11 @@ class TimerService : Service() {
     }
 
     private fun startTimer() {
+        val durationMinutes = com.autonomy.launcher.data.prefs.SettingsPreferences.getTimerDurationMinutes()
+        val durationMs = durationMinutes * 60 * 1000L
+
         // Start Foreground Service with initial notification
-        val initialTimeStr = formatTime(TIMER_DURATION_MS)
+        val initialTimeStr = formatTime(durationMs)
         val notification = buildNotification(initialTimeStr)
         
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -65,7 +68,7 @@ class TimerService : Service() {
             floatingTimerView?.updateTime(initialTimeStr)
         }
 
-        countDownTimer = object : CountDownTimer(TIMER_DURATION_MS, TIMER_INTERVAL_MS) {
+        countDownTimer = object : CountDownTimer(durationMs, TIMER_INTERVAL_MS) {
             override fun onTick(millisUntilFinished: Long) {
                 val timeStr = formatTime(millisUntilFinished)
                 

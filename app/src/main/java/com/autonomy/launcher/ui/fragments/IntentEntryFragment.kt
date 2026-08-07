@@ -8,6 +8,8 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -15,8 +17,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import com.autonomy.launcher.llm.ClassificationResult
+import android.content.Intent
+import android.widget.ImageButton
 import com.autonomy.launcher.R
 import com.autonomy.launcher.ui.LauncherViewModel
+import com.autonomy.launcher.ui.SettingsActivity
 
 class IntentEntryFragment : Fragment() {
 
@@ -33,9 +38,21 @@ class IntentEntryFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        val initialPaddingTop = view.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val statusBarHeight = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            v.setPadding(v.paddingLeft, initialPaddingTop + statusBarHeight, v.paddingRight, v.paddingBottom)
+            insets
+        }
+
         val etIntention = view.findViewById<EditText>(R.id.etIntention)
         val btnSubmit = view.findViewById<Button>(R.id.btnSubmit)
         val tvUnlocksCount = view.findViewById<TextView>(R.id.tvUnlocksCount)
+        val btnHelp = view.findViewById<ImageButton>(R.id.btnHelp)
+
+        btnHelp.setOnClickListener {
+            startActivity(Intent(requireContext(), SettingsActivity::class.java))
+        }
 
         btnSubmit.setOnClickListener {
             val intention = etIntention.text.toString().trim()

@@ -1,32 +1,43 @@
 package com.autonomy.launcher.data
 
 import android.content.Context
-import android.content.Intent
-import com.autonomy.launcher.data.AppInfo
+import android.content.pm.LauncherApps
+import android.os.Process
+import android.os.UserManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class AppRepository(private val context: Context) {
 
     suspend fun getInstalledApps(): List<AppInfo> = withContext(Dispatchers.IO) {
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
         val pm = context.packageManager
-        val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-        }
-
-        val resolveInfos = pm.queryIntentActivities(mainIntent, 0)
+        val myUserHandle = Process.myUserHandle()
         val selfPackageName = context.packageName
 
-        resolveInfos.mapNotNull { resolveInfo ->
-            val packageName = resolveInfo.activityInfo.packageName
-            if (packageName == selfPackageName) {
-                null
-            } else {
-                val label = resolveInfo.loadLabel(pm).toString()
-                val icon = resolveInfo.loadIcon(pm)
-                AppInfo(packageName, label, icon)
+        val profiles = userManager.userProfiles
+        val appList = mutableListOf<AppInfo>()
+
+        for (profile in profiles) {
+            val activities = launcherApps.getActivityList(null, profile)
+            for (activityInfo in activities) {
+                val componentName = activityInfo.componentName
+                val packageName = componentName.packageName
+                if (packageName == selfPackageName) {
+                    continue
+                }
+                val label = activityInfo.label.toString()
+                val rawIcon = activityInfo.getIcon(0)
+                val icon = if (profile != myUserHandle) {
+                    pm.getUserBadgedIcon(rawIcon, profile)
+                } else {
+                    rawIcon
+                }
+                appList.add(AppInfo(packageName, label, icon, profile, componentName))
             }
         }
-        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+
+        appList.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
     }
 }
