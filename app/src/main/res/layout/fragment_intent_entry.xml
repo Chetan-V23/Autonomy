@@ -104,14 +104,12 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <LinearLayout
-            android:id="@+id/widgetContainer"
+        <com.autonomy.launcher.ui.CellLayout
+            android:id="@+id/widgetCellLayout"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:clickable="true"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:gravity="center_horizontal" />
+            android:focusable="true" />
 
     </androidx.core.widget.NestedScrollView>
 

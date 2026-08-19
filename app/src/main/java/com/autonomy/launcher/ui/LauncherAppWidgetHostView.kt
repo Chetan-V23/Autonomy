@@ -4,12 +4,14 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import android.widget.RemoteViews
 import kotlin.math.hypot
 
-class LauncherAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
+class LauncherAppWidgetHostView(context: Context) : AppWidgetHostView(context.applicationContext) {
 
     private var onWidgetLongClickListener: (() -> Unit)? = null
     private var longPressRunnable: Runnable? = null
@@ -21,6 +23,14 @@ class LauncherAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
     fun setOnWidgetLongClickListener(listener: () -> Unit) {
         this.onWidgetLongClickListener = listener
+    }
+
+    override fun updateAppWidget(remoteViews: RemoteViews?) {
+        try {
+            super.updateAppWidget(remoteViews)
+        } catch (e: Exception) {
+            Log.e("LauncherAppWidgetHostView", "Error updating widget $appWidgetId: ${e.message}", e)
+        }
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -75,12 +85,12 @@ class LauncherAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
     }
 }
 
-class LauncherAppWidgetHost(context: Context, hostId: Int) : AppWidgetHost(context, hostId) {
+class LauncherAppWidgetHost(context: Context, hostId: Int) : AppWidgetHost(context.applicationContext, hostId) {
     override fun onCreateView(
         context: Context,
         appWidgetId: Int,
         appWidgetInfo: AppWidgetProviderInfo?
     ): AppWidgetHostView {
-        return LauncherAppWidgetHostView(context)
+        return LauncherAppWidgetHostView(context.applicationContext)
     }
 }

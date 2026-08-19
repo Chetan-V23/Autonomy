@@ -46,8 +46,9 @@ object WidgetHostManager {
     }
 
     fun createView(context: Context, appWidgetId: Int, appWidgetInfo: AppWidgetProviderInfo): AppWidgetHostView {
-        val view = appWidgetHost?.createView(context, appWidgetId, appWidgetInfo)
-            ?: AppWidgetHostView(context).apply {
+        val appContext = context.applicationContext
+        val view = appWidgetHost?.createView(appContext, appWidgetId, appWidgetInfo)
+            ?: AppWidgetHostView(appContext).apply {
                 setAppWidget(appWidgetId, appWidgetInfo)
             }
         return view

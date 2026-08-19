@@ -1,6 +1,7 @@
 package com.autonomy.launcher.ui.fragments
 
 import android.app.Activity
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
@@ -8,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
-import android.content.res.Resources
 import android.os.Bundle
 import android.os.Process
 import android.util.TypedValue
@@ -19,6 +19,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -30,10 +31,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.autonomy.launcher.R
+import com.autonomy.launcher.data.WidgetCellEntry
 import com.autonomy.launcher.data.prefs.SettingsPreferences
+import com.autonomy.launcher.ui.CellLayout
+import com.autonomy.launcher.ui.CellLayoutParams
 import com.autonomy.launcher.ui.LauncherAppWidgetHostView
 import com.autonomy.launcher.ui.LauncherState
 import com.autonomy.launcher.ui.LauncherViewModel
+import com.autonomy.launcher.ui.ResizeFrame
+import com.autonomy.launcher.ui.WidgetGridHelper
 import com.autonomy.launcher.ui.WidgetHostManager
 import com.autonomy.launcher.ui.dialogs.HomeScreenCustomizeSheet
 import com.autonomy.launcher.ui.dialogs.WidgetPickerBottomSheet
@@ -44,9 +50,12 @@ class HomeFragment : Fragment() {
     private val screenIndex = 0
     private val viewModel: LauncherViewModel by activityViewModels()
 
-    private lateinit var widgetContainer: LinearLayout
+    private lateinit var widgetCellLayout: CellLayout
     private lateinit var quickAccessContainer: LinearLayout
     private lateinit var tvUnlocksCount: TextView
+
+    private var activeResizeFrame: ResizeFrame? = null
+    private var resizeBackCallback: OnBackPressedCallback? = null
 
     private var pendingWidgetId: Int = -1
     private var pendingProviderInfo: AppWidgetProviderInfo? = null
@@ -95,7 +104,7 @@ class HomeFragment : Fragment() {
             insets
         }
 
-        widgetContainer = view.findViewById(R.id.widgetContainer)
+        widgetCellLayout = view.findViewById(R.id.widgetCellLayout)
         quickAccessContainer = view.findViewById(R.id.quickAccessContainer)
         tvUnlocksCount = view.findViewById(R.id.tvUnlocksCount)
 
@@ -103,14 +112,21 @@ class HomeFragment : Fragment() {
         val svWidgets = view.findViewById<View>(R.id.svWidgets)
 
         val longClickListener = View.OnLongClickListener {
-            showCustomizeSheet()
+            if (activeResizeFrame != null) {
+                activeResizeFrame?.detach()
+                activeResizeFrame = null
+                resizeBackCallback?.remove()
+                resizeBackCallback = null
+            } else {
+                showCustomizeSheet()
+            }
             true
         }
 
         view.setOnLongClickListener(longClickListener)
         rootLayout.setOnLongClickListener(longClickListener)
         svWidgets.setOnLongClickListener(longClickListener)
-        widgetContainer.setOnLongClickListener(longClickListener)
+        widgetCellLayout.setOnLongClickListener(longClickListener)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -134,8 +150,16 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         viewModel.loadUnlocksToday()
-        loadWidgets()
+        loadWidgetsIfNeeded()
         loadQuickAccessIcons()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        activeResizeFrame?.detach()
+        activeResizeFrame = null
+        resizeBackCallback?.remove()
+        resizeBackCallback = null
     }
 
     private fun showCustomizeSheet() {
@@ -171,13 +195,27 @@ class HomeFragment : Fragment() {
         pendingWidgetId = appWidgetId
         pendingProviderInfo = providerInfo
 
-        val canBind = appWidgetManager.bindAppWidgetIdIfAllowed(appWidgetId, providerInfo.provider)
+        val defaultSpans = WidgetGridHelper.getDefaultSpans(providerInfo)
+        val density = resources.displayMetrics.density
+        val cellWidthPx = widgetCellLayout.cellWidthPx
+        val cellHeightPx = widgetCellLayout.cellHeightPx
+        val widthDp = if (density > 0 && cellWidthPx > 0) ((defaultSpans.first * cellWidthPx) / density).toInt() else defaultSpans.first * 80
+        val heightDp = if (density > 0 && cellHeightPx > 0) ((defaultSpans.second * cellHeightPx) / density).toInt() else defaultSpans.second * 80
+        val options = android.os.Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, heightDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, heightDp)
+        }
+
+        val canBind = appWidgetManager.bindAppWidgetIdIfAllowed(appWidgetId, providerInfo.provider, options)
         if (canBind) {
             checkConfigureOrAdd(appWidgetId, providerInfo)
         } else {
             val bindIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, providerInfo.provider)
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS, options)
             }
             widgetBindLauncher.launch(bindIntent)
         }
@@ -198,8 +236,11 @@ class HomeFragment : Fragment() {
     }
 
     private fun completeAddWidget(appWidgetId: Int, info: AppWidgetProviderInfo) {
-        createAndAddWidgetView(appWidgetId, info)
-        SettingsPreferences.addWidgetId(screenIndex, appWidgetId)
+        val defaultSpan = WidgetGridHelper.getDefaultSpans(info)
+        val pos = widgetCellLayout.findFirstAvailable(defaultSpan.first, defaultSpan.second)
+        val entry = WidgetCellEntry(appWidgetId, pos.first, pos.second, defaultSpan.first, defaultSpan.second)
+        createAndAddWidgetView(entry, info)
+        SettingsPreferences.addWidgetCellEntry(screenIndex, entry)
         pendingWidgetId = -1
         pendingProviderInfo = null
     }
@@ -212,24 +253,112 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun createAndAddWidgetView(appWidgetId: Int, info: AppWidgetProviderInfo) {
-        val hostView = WidgetHostManager.createView(requireContext(), appWidgetId, info)
-        val lp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            val margin = (14 * Resources.getSystem().displayMetrics.density).toInt()
-            setMargins(0, margin, 0, margin)
-        }
+    private fun createAndAddWidgetView(entry: WidgetCellEntry, info: AppWidgetProviderInfo) {
+        val hostView = WidgetHostManager.createView(requireContext(), entry.id, info)
+        val lp = CellLayoutParams(entry.cellX, entry.cellY, entry.spanX, entry.spanY, entry.id)
         hostView.layoutParams = lp
+        widgetCellLayout.markOccupied(entry.cellX, entry.cellY, entry.spanX, entry.spanY, entry.id)
+
+        val minSpans = WidgetGridHelper.getMinSpans(info)
+        val onLongClickAction = {
+            val currentLp = hostView.layoutParams as? CellLayoutParams
+            val currentEntry = if (currentLp != null) {
+                WidgetCellEntry(entry.id, currentLp.cellX, currentLp.cellY, currentLp.spanX, currentLp.spanY)
+            } else {
+                entry
+            }
+            enterResizeMode(entry.id, hostView, currentEntry, minSpans)
+        }
+
         (hostView as? LauncherAppWidgetHostView)?.setOnWidgetLongClickListener {
-            showRemoveWidgetDialog(appWidgetId, hostView)
+            onLongClickAction()
         }
         hostView.setOnLongClickListener {
-            showRemoveWidgetDialog(appWidgetId, hostView)
+            onLongClickAction()
             true
         }
-        widgetContainer.addView(hostView)
+
+        widgetCellLayout.addView(hostView)
+        hostView.post {
+            if (isAdded) {
+                WidgetGridHelper.updateWidgetSize(
+                    requireContext(),
+                    entry.id,
+                    hostView,
+                    entry.spanX,
+                    entry.spanY,
+                    widgetCellLayout.cellWidthPx,
+                    widgetCellLayout.cellHeightPx,
+                    resources.displayMetrics.density
+                )
+            }
+        }
+    }
+
+    private fun enterResizeMode(
+        appWidgetId: Int,
+        hostView: View,
+        entry: WidgetCellEntry,
+        minSpans: Pair<Int, Int>
+    ) {
+        activeResizeFrame?.detach()
+        resizeBackCallback?.remove()
+
+        val frame = ResizeFrame(requireContext())
+        frame.onResizeCommitted = { id, newCellX, newCellY, newSpanX, newSpanY ->
+            val lp = hostView.layoutParams as? CellLayoutParams
+            if (lp != null) {
+                widgetCellLayout.clearOccupied(lp.cellX, lp.cellY, lp.spanX, lp.spanY)
+                lp.cellX = newCellX
+                lp.cellY = newCellY
+                lp.spanX = newSpanX
+                lp.spanY = newSpanY
+                widgetCellLayout.markOccupied(newCellX, newCellY, newSpanX, newSpanY, id)
+                widgetCellLayout.requestLayout()
+                WidgetGridHelper.updateWidgetSize(
+                    requireContext(),
+                    id,
+                    hostView as AppWidgetHostView,
+                    newSpanX,
+                    newSpanY,
+                    widgetCellLayout.cellWidthPx,
+                    widgetCellLayout.cellHeightPx,
+                    resources.displayMetrics.density
+                )
+                SettingsPreferences.updateWidgetCellEntry(screenIndex, id, newCellX, newCellY, newSpanX, newSpanY)
+            }
+        }
+        frame.onRemoveRequested = { id, view ->
+            showRemoveWidgetDialog(id, view)
+        }
+        frame.onDismiss = {
+            activeResizeFrame = null
+            resizeBackCallback?.remove()
+            resizeBackCallback = null
+        }
+
+        val backCallback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                activeResizeFrame?.detach()
+                activeResizeFrame = null
+                remove()
+            }
+        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
+        resizeBackCallback = backCallback
+
+        frame.attachTo(
+            parentLayout = widgetCellLayout,
+            targetView = hostView,
+            targetWidgetId = appWidgetId,
+            cellX = entry.cellX,
+            cellY = entry.cellY,
+            spanX = entry.spanX,
+            spanY = entry.spanY,
+            minSpanX = minSpans.first,
+            minSpanY = minSpans.second
+        )
+        activeResizeFrame = frame
     }
 
     private fun showRemoveWidgetDialog(appWidgetId: Int, view: View) {
@@ -237,25 +366,57 @@ class HomeFragment : Fragment() {
             .setTitle("Remove widget")
             .setMessage("Remove this widget from the home screen?")
             .setPositiveButton("Remove") { _, _ ->
+                activeResizeFrame?.detach()
+                activeResizeFrame = null
+                resizeBackCallback?.remove()
+                resizeBackCallback = null
+
+                val lp = view.layoutParams as? CellLayoutParams
+                if (lp != null) {
+                    widgetCellLayout.clearOccupied(lp.cellX, lp.cellY, lp.spanX, lp.spanY)
+                }
                 WidgetHostManager.deleteId(appWidgetId)
-                SettingsPreferences.removeWidgetId(screenIndex, appWidgetId)
-                widgetContainer.removeView(view)
+                SettingsPreferences.removeWidgetCellEntry(screenIndex, appWidgetId)
+                widgetCellLayout.removeView(view)
+                widgetCellLayout.requestLayout()
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
+    private fun loadWidgetsIfNeeded() {
+        val currentEntries = SettingsPreferences.getWidgetCellEntries(screenIndex)
+        val currentWidgetIds = mutableListOf<Int>()
+        for (i in 0 until widgetCellLayout.childCount) {
+            val child = widgetCellLayout.getChildAt(i)
+            val lp = child.layoutParams as? CellLayoutParams
+            if (lp != null && lp.widgetId != -1) {
+                currentWidgetIds.add(lp.widgetId)
+            }
+        }
+        val savedWidgetIds = currentEntries.map { it.id }
+        if (currentWidgetIds != savedWidgetIds) {
+            loadWidgets()
+        }
+    }
+
     private fun loadWidgets() {
-        widgetContainer.removeAllViews()
+        activeResizeFrame?.detach()
+        activeResizeFrame = null
+        resizeBackCallback?.remove()
+        resizeBackCallback = null
+
+        widgetCellLayout.removeAllViews()
+        widgetCellLayout.clearAllOccupied()
         val appWidgetManager = AppWidgetManager.getInstance(requireContext())
-        val ids = SettingsPreferences.getWidgetIds(screenIndex)
-        for (id in ids) {
-            val info = appWidgetManager.getAppWidgetInfo(id)
+        val entries = SettingsPreferences.getWidgetCellEntries(screenIndex)
+        for (entry in entries) {
+            val info = appWidgetManager.getAppWidgetInfo(entry.id)
             if (info != null) {
-                createAndAddWidgetView(id, info)
+                createAndAddWidgetView(entry, info)
             } else {
-                SettingsPreferences.removeWidgetId(screenIndex, id)
-                WidgetHostManager.deleteId(id)
+                SettingsPreferences.removeWidgetCellEntry(screenIndex, entry.id)
+                WidgetHostManager.deleteId(entry.id)
             }
         }
     }
