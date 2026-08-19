@@ -7,4 +7,5 @@
     <color name="on_surface">#261911</color>
     <color name="surface_container_low">#fff1ea</color>
     <color name="outline_variant">#c5c8bd</color>
+    <color name="on_surface_variant">#756053</color>
 </resources>

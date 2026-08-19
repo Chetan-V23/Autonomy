@@ -12,7 +12,8 @@ import com.autonomy.launcher.R
 import com.autonomy.launcher.data.AppInfo
 
 class AppListAdapter(
-    private val onItemClick: (AppInfo) -> Unit
+    private val onItemClick: (AppInfo) -> Unit,
+    private val onItemLongClick: (AppInfo, View) -> Unit = { _, _ -> }
 ) : ListAdapter<AppInfo, AppListAdapter.AppViewHolder>(AppInfoDiffCallback()) {
 
     private var isLocked: Boolean = true
@@ -34,7 +35,7 @@ class AppListAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AppViewHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_app, parent, false)
-        return AppViewHolder(view, onItemClick)
+        return AppViewHolder(view, onItemClick, onItemLongClick)
     }
 
     override fun onBindViewHolder(holder: AppViewHolder, position: Int) {
@@ -43,7 +44,8 @@ class AppListAdapter(
 
     class AppViewHolder(
         itemView: View,
-        private val onItemClick: (AppInfo) -> Unit
+        private val onItemClick: (AppInfo) -> Unit,
+        private val onItemLongClick: (AppInfo, View) -> Unit
     ) : RecyclerView.ViewHolder(itemView) {
         private val ivAppIcon: ImageView = itemView.findViewById(R.id.ivAppIcon)
         private val tvAppName: TextView = itemView.findViewById(R.id.tvAppName)
@@ -55,6 +57,12 @@ class AppListAdapter(
                 if (!isEffectiveLocked) {
                     currentApp?.let { onItemClick(it) }
                 }
+            }
+            itemView.setOnLongClickListener {
+                currentApp?.let { app ->
+                    onItemLongClick(app, itemView)
+                }
+                true
             }
         }
 
@@ -70,13 +78,8 @@ class AppListAdapter(
             ivAppIcon.alpha = targetAlpha
             tvAppName.alpha = targetAlpha
 
-            if (effectiveLocked) {
-                itemView.isClickable = false
-                itemView.isFocusable = false
-            } else {
-                itemView.isClickable = true
-                itemView.isFocusable = true
-            }
+            itemView.isClickable = true
+            itemView.isFocusable = true
         }
     }
 

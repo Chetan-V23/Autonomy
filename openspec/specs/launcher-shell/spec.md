@@ -28,6 +28,18 @@ The application SHALL properly show the system dialog to set itself as the defau
 - **THEN** it SHALL use `registerForActivityResult` with `ActivityResultContracts.StartActivityForResult`
 - **AND** the system dialog SHALL appear correctly
 
+### Requirement: Overlay permission on first launch
+The overlay (SYSTEM_ALERT_WINDOW) permission SHALL be requested during first launch.
+
+#### Scenario: First launch permission sequence
+- **WHEN** the app launches for the first time
+- **THEN** the home launcher dialog SHALL appear first
+- **AND** the overlay permission settings SHALL be shown immediately after
+
+#### Scenario: Already granted
+- **WHEN** the overlay permission is already granted
+- **THEN** no overlay permission prompt SHALL be shown
+
 ### Requirement: Launcher lifecycle handling
 The LauncherActivity SHALL handle standard Android launcher lifecycle events without crashing or losing state.
 

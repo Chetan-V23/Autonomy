@@ -2,125 +2,141 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface_dim"
-    android:padding="20dp"
+    android:background="@android:color/transparent"
+    android:clickable="true"
+    android:focusable="true"
     tools:context="com.autonomy.launcher.ui.fragments.IntentEntryFragment">
 
-    <!-- Header Toolbar -->
-    <ImageView
-        android:id="@+id/ivIcon"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:src="@drawable/ic_spa"
-        app:tint="@color/primary"
+    <!-- Elevated Top Intent Bar -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardIntentBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginTop="28dp"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="6dp"
+        app:cardBackgroundColor="#F2FFF8F5"
+        app:strokeWidth="1dp"
+        app:strokeColor="#80C5C8BD"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-    <TextView
-        android:id="@+id/tvAppName"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/tvHeadline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="12dp"
+                android:text="What is your intention?"
+                android:textColor="@color/on_surface"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <EditText
+                    android:id="@+id/etIntention"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_input_field"
+                    android:hint="I want to..."
+                    android:textColor="@color/on_surface"
+                    android:textColorHint="@color/on_surface"
+                    android:textSize="16sp"
+                    android:padding="14dp"
+                    android:inputType="textLongMessage|textAutoCorrect" />
+
+                <Button
+                    android:id="@+id/btnSubmit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="@color/primary_container"
+                    android:textColor="@android:color/white"
+                    android:text="Submit"
+                    android:textSize="15sp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="12dp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Widgets Container (Scrollable) -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/svWidgets"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        android:clipToPadding="false"
+        android:clickable="true"
+        android:focusable="true"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp"
+        app:layout_constraintTop_toBottomOf="@id/cardIntentBar"
+        app:layout_constraintBottom_toTopOf="@id/hsvQuickAccess"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:id="@+id/widgetContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:gravity="center_horizontal" />
+
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Quick Access Icons (Dock) -->
+    <HorizontalScrollView
+        android:id="@+id/hsvQuickAccess"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:text="Autonomy"
-        android:textColor="@color/primary"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@id/ivIcon"
-        app:layout_constraintStart_toEndOf="@id/ivIcon"
-        app:layout_constraintTop_toTopOf="@id/ivIcon" />
+        android:layout_marginBottom="40dp"
+        android:scrollbars="none"
+        android:overScrollMode="never"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-    <ImageButton
-        android:id="@+id/btnHelp"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@drawable/ic_settings"
-        app:tint="@color/on_surface"
-        app:layout_constraintBottom_toBottomOf="@id/ivIcon"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@id/ivIcon"
-        android:contentDescription="Settings" />
-
-    <!-- Center Content -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        app:layout_constraintBottom_toTopOf="@id/llFooter"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.4">
-
-        <TextView
-            android:id="@+id/tvHeadline"
+        <LinearLayout
+            android:id="@+id/quickAccessContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:orientation="horizontal"
             android:gravity="center"
-            android:text="What is your intention?"
-            android:textColor="@color/on_surface"
-            android:textSize="28sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="24dp" />
+            android:minHeight="64dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp" />
 
-        <EditText
-            android:id="@+id/etIntention"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_input_field"
-            android:hint="I want to..."
-            android:textColor="@color/on_surface"
-            android:textColorHint="@color/on_surface"
-            android:textSize="18sp"
-            android:padding="20dp"
-            android:inputType="textLongMessage|textAutoCorrect"
-            android:layout_marginBottom="16dp" />
-
-        <Button
-            android:id="@+id/btnSubmit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:backgroundTint="@color/primary_container"
-            android:textColor="@android:color/white"
-            android:text="Submit"
-            android:textSize="16sp"
-            android:padding="16dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            app:cornerRadius="8dp" />
-
-    </LinearLayout>
-
-    <!-- Footer Stats -->
-    <LinearLayout
-        android:id="@+id/llFooter"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:layout_marginBottom="24dp"
-        app:layout_constraintBottom_toBottomOf="parent">
-
-        <TextView
-            android:id="@+id/tvUnlocksCount"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Unlocks today: 12"
-            android:textColor="@color/on_surface"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="4dp" />
-
-        <TextView
-            android:id="@+id/tvTimerSubtext"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Timer remains active across all applications"
-            android:textColor="@color/on_surface"
-            android:alpha="0.8"
-            android:textSize="11sp" />
-
-    </LinearLayout>
+    </HorizontalScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -57,6 +57,26 @@ The user SHALL be able to designate apps as always-accessible, regardless of lau
 - **WHEN** the user modifies the whitelist
 - **THEN** the updated set of package names SHALL be persisted in SharedPreferences
 
+### Requirement: Settings page visual padding
+The settings page options SHALL have adequate padding for visual clarity.
+
+#### Scenario: Content padding
+- **WHEN** the Settings screen is displayed
+- **THEN** the timer dropdown and whitelist sections SHALL have visible horizontal padding
+- **AND** options SHALL NOT appear flush against the edges
+
+### Requirement: Whitelist picker search
+The whitelist picker dialog SHALL have a search bar for filtering apps.
+
+#### Scenario: Search bar present
+- **WHEN** the whitelist picker dialog opens
+- **THEN** a search bar with hint "Search apps..." SHALL appear above the app list
+
+#### Scenario: Real-time filtering
+- **WHEN** the user types in the search bar
+- **THEN** the app list SHALL filter in real-time to show only matching apps
+- **AND** selection state (checked/unchecked) SHALL be preserved across filter changes
+
 ### Requirement: Whitelisted apps always enabled in app drawer
 Whitelisted apps SHALL remain fully enabled in the app drawer even when the launcher is in LOCKED state.
 

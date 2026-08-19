@@ -12,10 +12,21 @@ The launcher SHALL maintain a state machine with three states: `LOCKED`, `UNLOCK
 - **WHEN** the launcher activity is created
 - **THEN** the launcher state SHALL be `LOCKED`
 
-#### Scenario: Home button resets to LOCKED
-- **WHEN** the user presses the home button (triggering `onNewIntent`)
-- **THEN** the launcher state SHALL be reset to `LOCKED`
-- **AND** the ViewPager2 SHALL navigate to the Intent Entry screen
+#### Scenario: Home button press does not lock
+- **WHEN** the user presses the home button while in UNLOCKED or TIMED_UNLOCK state
+- **THEN** the launcher SHALL navigate to the intent entry screen (index 1)
+- **AND** the launcher state SHALL NOT change
+- **AND** apps SHALL remain accessible in the app drawer
+
+#### Scenario: Screen off locks apps
+- **WHEN** the phone screen turns off (power button or screen timeout)
+- **THEN** the launcher state SHALL change to LOCKED
+- **AND** all non-whitelisted apps SHALL become greyed out and non-clickable in the app drawer
+
+#### Scenario: Timer expiry locks apps (unchanged)
+- **WHEN** the unproductive session timer expires
+- **THEN** the launcher state SHALL change to LOCKED
+- **AND** the launcher SHALL navigate to the intent entry screen
 
 #### Scenario: Productive classification transitions to UNLOCKED
 - **WHEN** the launcher state is `LOCKED`
@@ -40,7 +51,7 @@ The launcher SHALL maintain a state machine with three states: `LOCKED`, `UNLOCK
 
 #### Scenario: TIMED_UNLOCK starts timer
 - **WHEN** the launcher state transitions to `TIMED_UNLOCK`
-- **THEN** the timer service SHALL be started with a 10-minute countdown
+- **THEN** the timer service SHALL be started with a countdown based on configured duration
 - **AND** the floating overlay SHALL be displayed (if permission granted)
 
 #### Scenario: Timer expiry resets to LOCKED
@@ -56,6 +67,24 @@ The launcher SHALL maintain a state machine with three states: `LOCKED`, `UNLOCK
 #### Scenario: UNLOCKED does not start timer
 - **WHEN** the launcher state transitions to `UNLOCKED` (productive classification or emergency bypass)
 - **THEN** the timer service SHALL NOT be started
+
+### Requirement: Timed session ends on screen off
+The timed session timer SHALL be cancelled when the phone screen turns off.
+
+#### Scenario: Screen off during timed session
+- **WHEN** the user is in TIMED_UNLOCK state (unproductive session active)
+- **AND** the phone screen turns off
+- **THEN** the state SHALL change to LOCKED
+- **AND** the timer service SHALL be stopped
+- **AND** the floating timer overlay SHALL be removed
+
+### Requirement: ViewPager navigation on home press
+The launcher SHALL always navigate to the intent entry screen when the home button is pressed.
+
+#### Scenario: Home press navigates to intent entry
+- **WHEN** the user presses the home button
+- **THEN** the ViewPager SHALL navigate to the intent entry screen (index 1) without animation
+- **AND** this SHALL happen regardless of the current launcher state
 
 ### Requirement: App drawer locked appearance
 When the launcher state is `LOCKED`, the app drawer SHALL display apps in a disabled, greyed-out state.

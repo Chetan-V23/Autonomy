@@ -105,6 +105,18 @@ The app drawer SHALL provide a search bar that filters the app list in real-time
 - **WHEN** the user's search text does not match any app name
 - **THEN** the app list SHALL be empty (no items displayed)
 
+### Requirement: App drawer keyboard auto-focus
+The app drawer search bar SHALL auto-focus and show the keyboard when the user swipes to the screen.
+
+#### Scenario: Swiping to app drawer
+- **WHEN** the user swipes to the App Drawer screen (index 2)
+- **THEN** the search EditText SHALL receive focus
+- **AND** the soft keyboard SHALL appear automatically
+
+#### Scenario: Leaving app drawer
+- **WHEN** the user swipes away from the App Drawer screen
+- **THEN** the soft keyboard SHALL be hidden
+
 ### Requirement: App drawer visual design
 The app drawer SHALL follow the Stitch design language.
 

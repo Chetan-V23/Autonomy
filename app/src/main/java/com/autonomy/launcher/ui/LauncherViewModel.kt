@@ -9,6 +9,7 @@ import com.autonomy.launcher.AutonomyApplication
 import com.autonomy.launcher.data.db.UsageEventRepository
 import com.autonomy.launcher.data.db.UsageEventType
 import com.autonomy.launcher.llm.ClassificationResult
+import com.autonomy.launcher.llm.ClassificationType
 import com.autonomy.launcher.llm.FakeClassifier
 import com.autonomy.launcher.llm.GeminiNanoClassifier
 import com.autonomy.launcher.llm.IntentClassifier
@@ -51,25 +52,31 @@ class LauncherViewModel(
     }
 
     suspend fun submitIntent(text: String): ClassificationResult {
-        if (text.isNotBlank()) {
-            eventRepository?.recordEvent(UsageEventType.SUBMISSION)
-        }
-
         val result = classifier.classify(text)
         when (result) {
-            ClassificationResult.PRODUCTIVE -> {
-                unlock()
-                eventRepository?.recordEvent(UsageEventType.UNLOCK)
-                loadUnlocksToday()
+            is ClassificationResult.Classification -> {
+                if (text.isNotBlank()) {
+                    eventRepository?.recordEvent(UsageEventType.SUBMISSION)
+                }
+                when (result.type) {
+                    ClassificationType.PRODUCTIVE, ClassificationType.ROUTINE -> {
+                        unlock()
+                        eventRepository?.recordEvent(UsageEventType.UNLOCK)
+                        loadUnlocksToday()
+                    }
+                    ClassificationType.UNPRODUCTIVE -> {
+                        timedUnlock()
+                        eventRepository?.recordEvent(UsageEventType.UNLOCK)
+                        eventRepository?.recordEvent(UsageEventType.UNPRODUCTIVE_JUDGMENT)
+                        loadUnlocksToday()
+                    }
+                    ClassificationType.INVALID -> {
+                        lock()
+                    }
+                }
             }
-            ClassificationResult.UNPRODUCTIVE -> {
-                timedUnlock()
-                eventRepository?.recordEvent(UsageEventType.UNLOCK)
-                eventRepository?.recordEvent(UsageEventType.UNPRODUCTIVE_JUDGMENT)
-                loadUnlocksToday()
-            }
-            ClassificationResult.INVALID -> {
-                lock()
+            is ClassificationResult.QueryAnswer -> {
+                // No state change, no events recorded
             }
         }
         return result

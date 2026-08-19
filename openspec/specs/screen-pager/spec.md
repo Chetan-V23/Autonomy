@@ -8,21 +8,21 @@ The launcher SHALL provide three screens navigable via horizontal swipe using Vi
 
 #### Scenario: Pager displays three screens
 - **WHEN** the launcher is displayed
-- **THEN** the launcher SHALL host exactly three swipeable screens: Stats (index 0), Intent Entry (index 1), and App Drawer (index 2)
+- **THEN** the launcher SHALL host exactly three swipeable screens: Home (index 0), Intent Entry (index 1), and App Drawer (index 2)
 
 #### Scenario: Swipe right from Intent Entry to App Drawer
 - **WHEN** the user is on the Intent Entry screen
 - **AND** the user swipes left (content moves left, revealing the next page)
 - **THEN** the App Drawer screen SHALL be displayed
 
-#### Scenario: Swipe left from Intent Entry to Stats
+#### Scenario: Swipe left from Intent Entry to Home
 - **WHEN** the user is on the Intent Entry screen
 - **AND** the user swipes right (content moves right, revealing the previous page)
-- **THEN** the Stats screen SHALL be displayed
+- **THEN** the Home screen SHALL be displayed
 
 #### Scenario: No swipe beyond boundaries
-- **WHEN** the user is on the Stats screen and swipes right
-- **THEN** the pager SHALL NOT scroll further (Stats is the leftmost screen)
+- **WHEN** the user is on the Home screen and swipes right
+- **THEN** the pager SHALL NOT scroll further (Home is the leftmost screen)
 
 ### Requirement: Intent Entry is the default home page
 The ViewPager2 SHALL start on the Intent Entry screen (index 1) on every fresh launch.

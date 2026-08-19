@@ -2,18 +2,23 @@ package com.autonomy.launcher.ui.fragments
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.pm.LauncherApps
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.UserHandle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.Toast
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
@@ -25,17 +30,17 @@ import androidx.recyclerview.widget.RecyclerView
 import com.autonomy.launcher.R
 import com.autonomy.launcher.data.AppInfo
 import com.autonomy.launcher.data.AppRepository
+import com.autonomy.launcher.data.prefs.SettingsPreferences
 import com.autonomy.launcher.ui.LauncherState
 import com.autonomy.launcher.ui.LauncherViewModel
 import com.autonomy.launcher.ui.adapter.AppListAdapter
 import kotlinx.coroutines.launch
 
-import com.autonomy.launcher.data.prefs.SettingsPreferences
-
 class AppDrawerFragment : Fragment() {
 
     private var allApps: List<AppInfo> = emptyList()
     private var adapter: AppListAdapter? = null
+    private var etSearch: EditText? = null
     private val viewModel: LauncherViewModel by activityViewModels()
 
     private var launcherApps: LauncherApps? = null
@@ -90,11 +95,17 @@ class AppDrawerFragment : Fragment() {
         }
 
         val rvApps = view.findViewById<RecyclerView>(R.id.rvApps)
-        val etSearch = view.findViewById<EditText>(R.id.etSearch)
+        val searchView = view.findViewById<EditText>(R.id.etSearch)
+        etSearch = searchView
 
-        val appAdapter = AppListAdapter { appInfo ->
-            launchApp(appInfo)
-        }
+        val appAdapter = AppListAdapter(
+            onItemClick = { appInfo ->
+                launchApp(appInfo)
+            },
+            onItemLongClick = { appInfo, anchorView ->
+                showAppContextMenu(appInfo, anchorView)
+            }
+        )
         appAdapter.setWhitelistedPackages(SettingsPreferences.getWhitelistedPackages())
         rvApps.adapter = appAdapter
         rvApps.itemAnimator = null
@@ -115,7 +126,7 @@ class AppDrawerFragment : Fragment() {
             }
         }
 
-        etSearch.addTextChangedListener(object : TextWatcher {
+        searchView.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -126,13 +137,30 @@ class AppDrawerFragment : Fragment() {
         })
     }
 
+    override fun setMenuVisibility(isMenuVisible: Boolean) {
+        super.setMenuVisibility(isMenuVisible)
+        if (isMenuVisible) {
+            etSearch?.let { editText ->
+                editText.requestFocus()
+                editText.post {
+                    val imm = context?.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                    imm?.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
+        } else {
+            etSearch?.let { editText ->
+                val imm = context?.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.hideSoftInputFromWindow(editText.windowToken, 0)
+            }
+        }
+    }
+
     private fun loadApps() {
         if (!isAdded) return
         val repository = AppRepository(requireContext())
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 allApps = repository.getInstalledApps()
-                val etSearch = view?.findViewById<EditText>(R.id.etSearch)
                 filterApps(etSearch?.text?.toString() ?: "")
             } catch (e: Exception) {
                 if (isAdded) {
@@ -156,7 +184,6 @@ class AppDrawerFragment : Fragment() {
 
     private fun launchApp(appInfo: AppInfo) {
         try {
-            val etSearch = view?.findViewById<EditText>(R.id.etSearch)
             etSearch?.text?.clear()
             filterApps("")
 
@@ -171,10 +198,47 @@ class AppDrawerFragment : Fragment() {
         }
     }
 
+    private fun showAppContextMenu(appInfo: AppInfo, anchorView: View) {
+        val popup = PopupMenu(requireContext(), anchorView)
+        popup.menu.add(0, 1, 0, "Add to Home Screen")
+        popup.menu.add(0, 2, 1, "Uninstall")
+        popup.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                1 -> {
+                    val componentKey = appInfo.componentName.flattenToString()
+                    SettingsPreferences.addQuickAccessApp(1, componentKey)
+                    Toast.makeText(requireContext(), "Added to Home Screen", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                2 -> {
+                    uninstallApp(appInfo)
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    private fun uninstallApp(appInfo: AppInfo) {
+        try {
+            if (appInfo.userHandle == Process.myUserHandle()) {
+                val uninstallIntent = Intent(Intent.ACTION_DELETE).apply {
+                    data = Uri.parse("package:${appInfo.packageName}")
+                }
+                startActivity(uninstallIntent)
+            } else {
+                val lApps = launcherApps ?: (requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps)
+                lApps.startAppDetailsActivity(appInfo.componentName, appInfo.userHandle, null, null)
+            }
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "Could not uninstall app: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         adapter?.setWhitelistedPackages(SettingsPreferences.getWhitelistedPackages())
-        val etSearch = view?.findViewById<EditText>(R.id.etSearch)
         etSearch?.text?.clear()
         filterApps("")
     }
@@ -185,5 +249,6 @@ class AppDrawerFragment : Fragment() {
         launcherApps?.unregisterCallback(launcherAppsCallback)
         launcherApps = null
         adapter = null
+        etSearch = null
     }
 }

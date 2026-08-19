@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface_dim"
+    android:background="#E6fff8f5"
     android:padding="20dp"
     tools:context="com.autonomy.launcher.ui.fragments.AppDrawerFragment">
 

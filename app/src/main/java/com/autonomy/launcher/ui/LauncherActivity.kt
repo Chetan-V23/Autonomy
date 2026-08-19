@@ -2,7 +2,10 @@ package com.autonomy.launcher.ui
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -36,6 +39,15 @@ class LauncherActivity : AppCompatActivity() {
     private val viewModel: LauncherViewModel by viewModels()
     private lateinit var emergencyUnlockDetector: EmergencyUnlockDetector
 
+    private val screenOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                Log.d(TAG, "Screen turned off. Locking apps.")
+                viewModel.lock()
+            }
+        }
+    }
+
     private val roleLauncher: ActivityResultLauncher<Intent> =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ ->
             if (isMyselfDefaultLauncher()) {
@@ -47,6 +59,7 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WidgetHostManager.init(this)
         setContentView(R.layout.activity_launcher)
 
         emergencyUnlockDetector = EmergencyUnlockDetector {
@@ -73,6 +86,18 @@ class LauncherActivity : AppCompatActivity() {
             requestDefaultLauncher()
         }
 
+        // Request SYSTEM_ALERT_WINDOW permission if not granted
+        if (!Settings.canDrawOverlays(this)) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+        }
+
+        // Register receiver for screen off events
+        registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+
         // Observe state flow for timer service and locking transitions
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -83,22 +108,27 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        WidgetHostManager.startListening()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        WidgetHostManager.stopListening()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterReceiver(screenOffReceiver)
+    }
+
     private fun handleStateChange(state: LauncherState) {
         Log.d(TAG, "handleStateChange: $state")
         when (state) {
             LauncherState.TIMED_UNLOCK -> {
                 // Request POST_NOTIFICATIONS permission if needed on Android 13+
                 checkAndRequestNotificationsPermission()
-
-                // Request SYSTEM_ALERT_WINDOW permission if not granted
-                if (!Settings.canDrawOverlays(this)) {
-                    Toast.makeText(this, "Please grant overlay permission for the timer", Toast.LENGTH_LONG).show()
-                    val intent = Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:$packageName")
-                    )
-                    startActivity(intent)
-                }
 
                 // Start foreground service
                 val serviceIntent = Intent(this, TimerService::class.java)
@@ -148,8 +178,8 @@ class LauncherActivity : AppCompatActivity() {
         val timerExpired = intent?.getBooleanExtra(TimerService.EXTRA_TIMER_EXPIRED, false) ?: false
         if (timerExpired) {
             Log.d(TAG, "Timer expired! Resetting state to LOCKED.")
+            viewModel.lock()
         }
-        viewModel.lock()
         // Reset ViewPager to the IntentEntryFragment (index 1) without animation
         if (::viewPager.isInitialized) {
             viewPager.setCurrentItem(1, false)

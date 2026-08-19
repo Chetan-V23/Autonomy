@@ -16,6 +16,21 @@
         android:textStyle="bold"
         android:layout_marginBottom="16dp" />
 
+    <EditText
+        android:id="@+id/etSearch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_input_field"
+        android:hint="Search apps..."
+        android:textColor="@color/on_surface"
+        android:textColorHint="@color/on_surface"
+        android:textSize="16sp"
+        android:padding="12dp"
+        android:singleLine="true"
+        android:maxLines="1"
+        android:inputType="textFilter|textNoSuggestions"
+        android:layout_marginBottom="12dp" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvApps"
         android:layout_width="match_parent"

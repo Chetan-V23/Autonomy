@@ -2,16 +2,16 @@ package com.autonomy.launcher.llm
 
 import com.autonomy.launcher.ui.LauncherState
 import com.autonomy.launcher.ui.LauncherViewModel
-import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Test
 
 class FakeClassifierTest {
 
@@ -32,29 +32,55 @@ class FakeClassifierTest {
     @Test
     fun testProductiveIntents() = runTest {
         val result = classifier.classify("I want to check my email")
-        assertEquals(ClassificationResult.PRODUCTIVE, result)
+        assertEquals(ClassificationResult.Classification(ClassificationType.PRODUCTIVE), result)
     }
 
     @Test
     fun testUnproductiveIntents() = runTest {
         val result = classifier.classify("I want to scroll instagram")
-        assertEquals(ClassificationResult.UNPRODUCTIVE, result)
+        assertEquals(ClassificationResult.Classification(ClassificationType.UNPRODUCTIVE), result)
+    }
+
+    @Test
+    fun testRoutineIntents() = runTest {
+        assertEquals(
+            ClassificationResult.Classification(ClassificationType.ROUTINE),
+            classifier.classify("I want to order food")
+        )
+        assertEquals(
+            ClassificationResult.Classification(ClassificationType.ROUTINE),
+            classifier.classify("I want to check weather")
+        )
+    }
+
+    @Test
+    fun testQueryDetection() = runTest {
+        val expected = ClassificationResult.QueryAnswer("I can only answer questions when Gemini Nano is available.")
+
+        assertEquals(expected, classifier.classify("How many litres in 15 gallons"))
+        assertEquals(expected, classifier.classify("What time is it in Tokyo"))
+        assertEquals(expected, classifier.classify("Why is the sky blue"))
+        assertEquals(expected, classifier.classify("When is the meeting"))
+        assertEquals(expected, classifier.classify("Where is the store"))
+        assertEquals(expected, classifier.classify("Who is the president"))
+        assertEquals(expected, classifier.classify("Which way to go"))
+        assertEquals(expected, classifier.classify("Is it raining outside?"))
     }
 
     @Test
     fun testInvalidIntentsTooShort() = runTest {
-        // Less than 12 characters is invalid
-        assertEquals(ClassificationResult.INVALID, classifier.classify("ab"))
-        assertEquals(ClassificationResult.INVALID, classifier.classify("email"))
-        assertEquals(ClassificationResult.INVALID, classifier.classify("work"))
-        assertEquals(ClassificationResult.INVALID, classifier.classify("scroll"))
-        assertEquals(ClassificationResult.INVALID, classifier.classify("short inten"))
+        val invalid = ClassificationResult.Classification(ClassificationType.INVALID)
+        assertEquals(invalid, classifier.classify("ab"))
+        assertEquals(invalid, classifier.classify("email"))
+        assertEquals(invalid, classifier.classify("work"))
+        assertEquals(invalid, classifier.classify("scroll"))
+        assertEquals(invalid, classifier.classify("short inten"))
     }
 
     @Test
     fun testAmbiguousIntentsDefaultToProductive() = runTest {
         val result = classifier.classify("I want to do something")
-        assertEquals(ClassificationResult.PRODUCTIVE, result)
+        assertEquals(ClassificationResult.Classification(ClassificationType.PRODUCTIVE), result)
     }
 
     @Test
@@ -63,7 +89,17 @@ class FakeClassifierTest {
         assertEquals(LauncherState.LOCKED, viewModel.state.value)
 
         val result = viewModel.submitIntent("I want to check my email")
-        assertEquals(ClassificationResult.PRODUCTIVE, result)
+        assertEquals(ClassificationResult.Classification(ClassificationType.PRODUCTIVE), result)
+        assertEquals(LauncherState.UNLOCKED, viewModel.state.value)
+    }
+
+    @Test
+    fun testViewModelTransitionsRoutine() = runTest {
+        val viewModel = LauncherViewModel(classifierOverride = classifier)
+        assertEquals(LauncherState.LOCKED, viewModel.state.value)
+
+        val result = viewModel.submitIntent("I want to order food")
+        assertEquals(ClassificationResult.Classification(ClassificationType.ROUTINE), result)
         assertEquals(LauncherState.UNLOCKED, viewModel.state.value)
     }
 
@@ -73,7 +109,7 @@ class FakeClassifierTest {
         assertEquals(LauncherState.LOCKED, viewModel.state.value)
 
         val result = viewModel.submitIntent("I want to scroll instagram")
-        assertEquals(ClassificationResult.UNPRODUCTIVE, result)
+        assertEquals(ClassificationResult.Classification(ClassificationType.UNPRODUCTIVE), result)
         assertEquals(LauncherState.TIMED_UNLOCK, viewModel.state.value)
     }
 
@@ -82,14 +118,26 @@ class FakeClassifierTest {
         val viewModel = LauncherViewModel(classifierOverride = classifier)
         assertEquals(LauncherState.LOCKED, viewModel.state.value)
 
-        // "ab" (length 2) is invalid
+        val invalid = ClassificationResult.Classification(ClassificationType.INVALID)
+
         val result1 = viewModel.submitIntent("ab")
-        assertEquals(ClassificationResult.INVALID, result1)
+        assertEquals(invalid, result1)
         assertEquals(LauncherState.LOCKED, viewModel.state.value)
 
-        // "short inten" (length 11) is invalid
         val result2 = viewModel.submitIntent("short inten")
-        assertEquals(ClassificationResult.INVALID, result2)
+        assertEquals(invalid, result2)
+        assertEquals(LauncherState.LOCKED, viewModel.state.value)
+    }
+
+    @Test
+    fun testViewModelTransitionsQueryAnswer() = runTest {
+        val viewModel = LauncherViewModel(classifierOverride = classifier)
+        assertEquals(LauncherState.LOCKED, viewModel.state.value)
+
+        val expected = ClassificationResult.QueryAnswer("I can only answer questions when Gemini Nano is available.")
+        val result = viewModel.submitIntent("How many litres in 15 gallons")
+
+        assertEquals(expected, result)
         assertEquals(LauncherState.LOCKED, viewModel.state.value)
     }
 }
