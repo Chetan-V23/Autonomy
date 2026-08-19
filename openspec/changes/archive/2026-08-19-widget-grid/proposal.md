@@ -1,30 +1,30 @@
 ## Why
 
-Widgets currently have two critical issues:
+Option C (GridLayout with menu-based resize) was implemented and found to be infeasible — `GridLayout` doesn't provide the level of control needed for a proper widget grid. Widgets need pixel-precise cell-based placement, visual resize handles that snap to grid boundaries, and proper `updateAppWidgetSize()` calls.
 
-1. **Only full-width widgets work** — `createAndAddWidgetView()` uses `MATCH_PARENT` width and `WRAP_CONTENT` height in a vertical `LinearLayout`. Widgets that don't span the full screen width fail to render ("unable to load widget" error) because `updateAppWidgetSize()` is never called, so the widget provider doesn't know its allocated dimensions.
-
-2. **No side-by-side or resize support** — The vertical `LinearLayout` container can only stack widgets top-to-bottom at full width. There's no way to place two small widgets next to each other, and no resize capability.
+The "unable to load widget" error persists because widgets need their host to tell them their exact render dimensions, and a simple GridLayout can't coordinate this properly with its auto-layout behavior.
 
 ## What Changes
 
-- Replace the vertical `LinearLayout` widget container with a `GridLayout` (4 columns × unlimited rows, scrollable)
+- Create a custom `CellLayout` ViewGroup that positions children on a virtual 4×N grid with absolute cell coordinates `(cellX, cellY, spanX, spanY)`
 - Each cell is `screenWidth / 4` wide × `80dp` tall
-- When adding a widget, compute its cell span from `AppWidgetProviderInfo.minWidth/minHeight` (or `minResizeWidth/minResizeHeight` for the minimum). Widgets narrower than 4 columns can sit side-by-side.
-- Widgets that don't fill a row exactly (e.g., 3 cols on a 4-col grid) snap up to the nearest row boundary — remaining space is left empty or the widget is stretched to fill
-- Call `updateAppWidgetSize()` on every widget with its actual dp dimensions — this fixes the "unable to load" bug
-- Long-press a widget → options: "Remove" (existing) and "Resize" (Small 2col / Medium 3col / Large 4col)
-- Widget size preferences are persisted alongside widget IDs so resize survives restart
-- Both `HomeFragment` and `IntentEntryFragment` share this new grid container approach
+- Widget views are placed at exact pixel positions computed from their cell coordinates
+- On long-press, a **resize frame** overlay appears around the widget with drag handles on the edges
+- Dragging a handle snaps to the nearest cell boundary, updating the widget's span
+- `updateAppWidgetSize()` is called with the widget's actual dp dimensions after every placement and resize
+- Widget positions and spans are persisted in SharedPreferences
+- Auto-placement: new widgets find the first available position that fits their default span
+- Both `HomeFragment` and `IntentEntryFragment` use the same `CellLayout`
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `widgets`: Widget container changed from vertical LinearLayout to 4-column GridLayout with cell-based sizing, resize support, and proper `updateAppWidgetSize()` calls
+- `widgets`: Widget container changed from LinearLayout to custom CellLayout with cell-based positioning, drag-handle resize, and proper updateAppWidgetSize()
 
 ## Impact
 
-- **New files**: `WidgetGridLayout.kt` (custom ViewGroup or helper that manages grid placement and cell arithmetic)
-- **Modified files**: `fragment_home.xml` (LinearLayout → GridLayout inside ScrollView), `fragment_intent_entry.xml` (same), `HomeFragment.kt` (grid placement logic, resize menu), `IntentEntryFragment.kt` (same), `SettingsPreferences.kt` (persist widget column/row spans alongside IDs), `LauncherAppWidgetHostView.kt` (call `updateAppWidgetSize()`)
-- **No new dependencies**
+- **New files**: `CellLayout.kt` (custom ViewGroup), `CellLayoutParams.kt` (custom LayoutParams), `ResizeFrame.kt` (drag handle overlay), `WidgetCellEntry.kt` (data class for position + span)
+- **Modified files**: `fragment_home.xml` (LinearLayout → CellLayout), `fragment_intent_entry.xml` (same), `HomeFragment.kt` (CellLayout integration), `IntentEntryFragment.kt` (same), `SettingsPreferences.kt` (persist cellX, cellY, spanX, spanY per widget), `WidgetGridHelper.kt` (update or replace with CellLayout-aware helper)
+- **Deleted files**: None (WidgetGridHelper.kt gets rewritten, not deleted)
+- **No new dependencies** — all custom views built on Android framework

@@ -1,157 +1,168 @@
 ## Context
 
-Both `HomeFragment` and `IntentEntryFragment` have identical widget hosting code. Each uses a vertical `LinearLayout` (`widgetContainer`) inside a `NestedScrollView`. Widgets are added with `MATCH_PARENT` width and `WRAP_CONTENT` height. `updateAppWidgetSize()` is never called, which is the root cause of the "unable to load widget" error for non-full-width widgets.
+Option C (GridLayout + menu resize) was attempted and found infeasible. `GridLayout` auto-placement conflicts with widget sizing — widgets couldn't be reliably positioned, and the auto-flow behavior broke when widgets didn't perfectly tile. The core problem: we need **absolute cell-coordinate placement**, not auto-flow.
 
-`AppWidgetProviderInfo` exposes:
-- `minWidth` / `minHeight` — minimum size the widget can be displayed at
-- `minResizeWidth` / `minResizeHeight` — minimum size the widget can be resized to (API 31+)
-- `maxResizeWidth` / `maxResizeHeight` — maximum resize dimensions (API 31+)
-- `targetCellWidth` / `targetCellHeight` — target cell count (API 31+, may be 0)
-
-Widget sizes in `AppWidgetProviderInfo` are in dp. Android's convention for converting dp to cell count: `cellCount = (sizeDp + 2) / (cellSizeDp)` (approximate, varies by launcher).
+AOSP Launcher3 uses a ~3000-line `CellLayout` custom ViewGroup. We need a simplified version that handles:
+- Cell-based placement with known coordinates
+- Resize via drag handles (not drag-to-move for V1)
+- Proper `updateAppWidgetSize()` on every size change
+- Collision detection when resizing
 
 ## Goals / Non-Goals
 
 **Goals:**
-- 4-column grid layout for widgets with dynamic rows
-- Proper `updateAppWidgetSize()` calls so all widgets can render
-- Side-by-side widget placement (e.g., two 2-col widgets on one row)
-- Widget resize via long-press menu (Small/Medium/Large = 2/3/4 columns)
-- Persist widget spans alongside IDs
-- Shared implementation between HomeFragment and IntentEntryFragment
+- Custom `CellLayout` ViewGroup — 4 columns, dynamic rows, children placed at (cellX, cellY) with (spanX, spanY)
+- Drag handles for resize — long-press widget → resize frame appears → drag edge handles to change span
+- Handle snapping to cell boundaries
+- Collision detection — prevent resizing into another widget's cells
+- `updateAppWidgetSize()` on every placement and resize
+- Auto-placement for new widgets — find first (cellX, cellY) that fits
+- Persist full cell position (cellX, cellY, spanX, spanY) per widget
 
 **Non-Goals:**
-- Drag-and-drop repositioning — widgets auto-place in order
-- Free-form grid placement — widgets fill rows left-to-right, top-to-bottom
-- Row height customization — row height is fixed at 80dp
-- Widget overlap or stacking
+- Drag-to-reposition (move widgets between cells) — V2 feature
+- Widget overlap/stacking
+- Custom row height per widget
+- Animated drag feedback (simple snap is sufficient)
 
 ## Decisions
 
-### D1: Grid implementation — GridLayout
+### D1: CellLayout — custom ViewGroup
 
-**Decision**: Replace the `LinearLayout` widget container with `android.widget.GridLayout` set to `columnCount=4`. Each widget's `GridLayout.LayoutParams` specifies `columnSpec` (with span) and `rowSpec` (with span). The GridLayout sits inside the existing `NestedScrollView`.
+**Decision**: Create `CellLayout` extending `ViewGroup`. It manages a virtual grid of cells. Each child view has `CellLayoutParams(cellX, cellY, spanX, spanY)`.
 
-```xml
-<GridLayout
-    android:id="@+id/widgetGrid"
-    android:columnCount="4"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="horizontal" />
+```
+Virtual grid:
+  col: 0    1    2    3
+row 0: [  Widget A (2×2) ][  Widget B (2×2) ]
+row 1: [                 ][                 ]
+row 2: [     Widget C (4×1)                  ]
+row 3: [          (empty)                    ]
 ```
 
-**Rationale**: `GridLayout` is a framework view that handles cell-based layout natively. No custom ViewGroup needed. `orientation="horizontal"` fills cells left-to-right, wrapping to next row.
+In `onMeasure`: compute total height as `maxOccupiedRow * cellHeightPx`. Width is always `match_parent`.
 
-### D2: Cell dimensions
+In `onLayout`: for each child, compute pixel position:
+```kotlin
+val left = cellX * cellWidthPx
+val top = cellY * cellHeightPx
+val right = left + spanX * cellWidthPx
+val bottom = top + spanY * cellHeightPx
+child.layout(left, top, right, bottom)
+```
+
+### D2: CellLayoutParams — custom LayoutParams
 
 **Decision**:
-- Column width: computed at runtime as `(screenWidthPx - horizontalPadding) / 4`
-- Row height: fixed at `80dp` (converted to px)
-- Cell dimensions are calculated once in `onViewCreated` and reused
-
-**Rationale**: 80dp per row is a good balance — a 2-row widget is 160dp (comfortable for clocks, weather), a 4-row widget is 320dp (good for calendars, notes).
-
-### D3: Computing widget cell span from AppWidgetProviderInfo
-
-**Decision**:
 ```kotlin
-fun computeSpan(info: AppWidgetProviderInfo, cellWidthDp: Float, cellHeightDp: Float): Pair<Int, Int> {
-    // Use targetCellWidth/Height if available (API 31+)
-    val colSpan = if (Build.VERSION.SDK_INT >= 31 && info.targetCellWidth > 0) {
-        info.targetCellWidth.coerceIn(1, 4)
-    } else {
-        // Convert minWidth dp to cell count
-        val minWidthDp = info.minWidth.toFloat() / Resources.getSystem().displayMetrics.density
-        ((minWidthDp + cellWidthDp - 1) / cellWidthDp).toInt().coerceIn(1, 4)
-    }
-    
-    val rowSpan = if (Build.VERSION.SDK_INT >= 31 && info.targetCellHeight > 0) {
-        info.targetCellHeight.coerceAtLeast(1)
-    } else {
-        val minHeightDp = info.minHeight.toFloat() / Resources.getSystem().displayMetrics.density
-        ((minHeightDp + cellHeightDp - 1) / cellHeightDp).toInt().coerceAtLeast(1)
-    }
-    
-    return Pair(colSpan, rowSpan)
-}
+class CellLayoutParams(
+    var cellX: Int = 0,
+    var cellY: Int = 0,
+    var spanX: Int = 4,
+    var spanY: Int = 2,
+    var widgetId: Int = -1
+) : ViewGroup.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
 ```
 
-**Rationale**: `targetCellWidth/Height` is the modern way (API 31+) to get the widget's preferred cell span. For older widgets, we compute from `minWidth/minHeight`. Column span is clamped to 1..4 (grid width). Row span has no upper limit.
+Each child added to `CellLayout` must have these params. The `widgetId` links the view back to persistence.
 
-### D4: Snap-up for odd-sized widgets
+### D3: Cell occupation tracking
 
-**Decision**: If a widget's computed colSpan doesn't leave enough room for another widget on the same row (i.e., remaining columns < 2), snap up to 4 columns. Specifically:
-- 1 col → keep as 1 (3 cols remaining, enough for another widget)
-- 2 col → keep as 2 (2 cols remaining, enough for a pair)
-- 3 col → snap to 4 (1 col remaining is useless)
-
-**Rationale**: A 1-column gap can't fit any meaningful widget. Snapping 3→4 prevents dead space.
-
-### D5: updateAppWidgetSize() on every widget
-
-**Decision**: After creating an `AppWidgetHostView` and setting its layout params, call:
+**Decision**: `CellLayout` maintains a `BooleanArray` grid (or `Array<IntArray>`) tracking which cells are occupied:
 ```kotlin
-val widthDp = (colSpan * cellWidthPx / density).toInt()
-val heightDp = (rowSpan * cellHeightPx / density).toInt()
-hostView.updateAppWidgetSize(Bundle(), widthDp, heightDp, widthDp, heightDp)
+private var occupied = Array(MAX_ROWS) { IntArray(COLUMN_COUNT) { -1 } }
+// -1 = empty, widgetId = occupied by that widget
 ```
 
-This tells the widget provider exactly how much space it has, fixing the "unable to load" error.
+Used for:
+- Finding first available position for a new widget
+- Collision detection during resize
+- Validating positions on load
 
-**Rationale**: `updateAppWidgetSize()` is required for widgets to know their render dimensions. Without it, widgets that rely on this call (most modern widgets) fail to render.
+### D4: Auto-placement algorithm
 
-### D6: GridLayout LayoutParams for each widget
-
-**Decision**: Each widget view gets:
-```kotlin
-val lp = GridLayout.LayoutParams().apply {
-    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, colSpan)
-    rowSpec = GridLayout.spec(GridLayout.UNDEFINED, rowSpan)
-    width = colSpan * cellWidthPx
-    height = rowSpan * cellHeightPx
-    setMargins(marginPx, marginPx, marginPx, marginPx)
-}
+**Decision**: When adding a new widget with span (spanX, spanY):
+```
+for row in 0..MAX_ROWS:
+    for col in 0..(COLUMN_COUNT - spanX):
+        if all cells in (col..col+spanX-1, row..row+spanY-1) are empty:
+            place here, return (col, row)
+// If no space found, extend rows
 ```
 
-Using `GridLayout.UNDEFINED` for the index lets the GridLayout auto-place widgets left-to-right, top-to-bottom.
+Scan top-to-bottom, left-to-right. Place at the first position that fits.
 
-### D7: Long-press resize menu
+### D5: ResizeFrame — drag handle overlay
 
-**Decision**: Update the long-press dialog to show three options instead of just "Remove":
-- **Small** (2 columns) — if widget's `minResizeWidth` allows
-- **Medium** (3 columns → snapped to 4 per D4)
-- **Large** (4 columns)
-- **Remove**
+**Decision**: When a widget is long-pressed, show a `ResizeFrame` View overlaid on the `CellLayout`. The `ResizeFrame` is a transparent view drawn on top of the selected widget with drag handles on the 4 edges (left, right, top, bottom).
 
-On resize: update the view's `GridLayout.LayoutParams` with new colSpan, call `updateAppWidgetSize()` with new dimensions, persist the new span.
-
-**Rationale**: Menu-based resize is simpler than drag handles and sufficient for V1.
-
-### D8: Persisting widget spans
-
-**Decision**: Extend the widget persistence format. Currently widget IDs are stored as comma-separated integers (`"1,2,3"`). Change to a format that includes span: `"id:colSpan:rowSpan"` pairs, e.g., `"1:4:2,2:2:2,3:2:2"`.
-
-```kotlin
-// Read
-fun getWidgetEntries(screenIndex: Int): List<WidgetEntry>  // data class WidgetEntry(id, colSpan, rowSpan)
-
-// Write
-fun addWidgetEntry(screenIndex: Int, entry: WidgetEntry)
-fun removeWidgetEntry(screenIndex: Int, widgetId: Int)
-fun updateWidgetSpan(screenIndex: Int, widgetId: Int, colSpan: Int, rowSpan: Int)
+```
+┌──────────────────────┐
+│  ●──────────────●    │  ← top handle (horizontal bar)
+│  │              │    │
+│  │   Widget     │    │  ← left/right handles (vertical bars)
+│  │              │    │
+│  ●──────────────●    │  ← bottom handle
+└──────────────────────┘
 ```
 
-**Rationale**: Persisting spans ensures resize survives restart. The `id:col:row` format is backward-compatible — entries without `:` are parsed as full-width (4:2 default).
+Handle interaction:
+- Touch down on a handle → begin drag
+- As finger moves, compute the nearest cell boundary
+- Preview the new span (highlight cells)
+- On touch up → snap to the nearest valid span (check collisions)
+- Call `updateAppWidgetSize()` and re-layout
 
-### D9: Shared widget logic
+The `ResizeFrame` is added/removed as a child of the `CellLayout` (at highest Z-order) when entering/exiting resize mode.
 
-**Decision**: Extract the widget grid logic (add/remove/resize/load) into a shared helper class `WidgetGridHelper` that both `HomeFragment` and `IntentEntryFragment` use. Each fragment passes its `GridLayout` reference, `screenIndex`, and activity result launchers.
+### D6: Resize constraints
 
-**Rationale**: Both fragments have identical widget code (~100 lines duplicated). A shared helper eliminates duplication and ensures consistent behavior.
+**Decision**: During resize:
+- Minimum span: `max(1, widget's minResizeWidth/cellWidth)` × `max(1, widget's minResizeHeight/cellHeight)` — or 1×1 if API < 31
+- Maximum span: 4 columns (grid width), no row limit
+- Cannot resize into cells occupied by another widget (collision check)
+- Snap to 3 cols → still 3 (no auto-snap to 4 in Option A — the user controls sizing via drag handles)
+
+### D7: updateAppWidgetSize() on all size changes
+
+**Decision**: After every placement and resize, call:
+```kotlin
+val widthDp = (spanX * cellWidthPx / density).toInt()
+val heightDp = (spanY * cellHeightPx / density).toInt()
+val minWidthDp = (1 * cellWidthPx / density).toInt()
+val minHeightDp = (1 * cellHeightPx / density).toInt()
+hostView.updateAppWidgetSize(Bundle(), minWidthDp, minHeightDp, widthDp, heightDp)
+```
+
+This fixes the "unable to load widget" error for all widget sizes.
+
+### D8: Persistence format
+
+**Decision**: Store widget entries as `"id:cellX:cellY:spanX:spanY"` per screen:
+```
+widget_cells_0 = "101:0:0:2:2,102:2:0:2:2,103:0:2:4:1"
+widget_cells_1 = "104:0:0:4:2"
+```
+
+Methods:
+```kotlin
+data class WidgetCellEntry(val id: Int, val cellX: Int, val cellY: Int, val spanX: Int, val spanY: Int)
+
+fun getWidgetCellEntries(screenIndex: Int): List<WidgetCellEntry>
+fun addWidgetCellEntry(screenIndex: Int, entry: WidgetCellEntry)
+fun removeWidgetCellEntry(screenIndex: Int, widgetId: Int)
+fun updateWidgetCellEntry(screenIndex: Int, widgetId: Int, cellX: Int, cellY: Int, spanX: Int, spanY: Int)
+```
+
+Backward compatible: old `"id:colSpan:rowSpan"` entries (from Option C attempt) are parsed as `(id, 0, autoRow, colSpan, rowSpan)`.
+
+### D9: Dismiss resize mode
+
+**Decision**: Tapping anywhere outside the resize frame, or pressing back, dismisses the resize handles and commits the current span. A "Remove" button is shown in the resize frame UI (small trash icon in the corner).
 
 ## Risks / Trade-offs
 
-- **Risk**: `GridLayout` auto-placement may leave gaps when widgets don't fill a row perfectly → **Mitigation**: The snap-up rule (D4) eliminates the worst case (3-col gaps). 1-col and 2-col gaps are fine since 1-col and 2-col widgets exist.
-- **Risk**: Fixed 80dp row height may not match all widgets' ideal aspect ratio → **Mitigation**: Most widgets are designed for cell-based layouts and adapt to available space via `updateAppWidgetSize()`. 80dp is the standard cell height used by AOSP Launcher3.
-- **Trade-off**: No drag-and-drop means users can't control exact position → acceptable for V1, widgets auto-place in add order.
+- **Risk**: Custom ViewGroup is significant code (~300-500 lines for CellLayout, ~200 for ResizeFrame) → **Mitigation**: Still far simpler than Launcher3's CellLayout (3000+ lines). We skip drag-to-move, animated previews, and spring-loaded folders.
+- **Risk**: Touch handling for resize may conflict with widget's own touch events → **Mitigation**: `LauncherAppWidgetHostView` already intercepts long-press and can enter resize mode. The ResizeFrame is drawn above the widget and consumes drag events.
+- **Risk**: Dynamic row count makes ScrollView height calculation tricky → **Mitigation**: CellLayout reports its measured height as `maxRow * cellHeightPx`. The parent ScrollView handles scrolling.
+- **Trade-off**: No drag-to-move in V1 — widgets stay where auto-placed → users can resize but not reposition. Acceptable for V1.

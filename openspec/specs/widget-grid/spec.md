@@ -1,4 +1,9 @@
-## MODIFIED Requirements
+# widget-grid Specification
+
+## Purpose
+Enables a 4-column cell-based grid layout (`CellLayout`) for Android app widgets on home screens, with collision detection, automatic free-slot placement, dynamic row expansion, real-time edge drag resizing, and persistent per-screen cell coordinates and spans.
+
+## Requirements
 
 ### Requirement: Cell-based widget layout
 Widgets SHALL be placed on a custom cell-based grid (CellLayout) with absolute positioning.
